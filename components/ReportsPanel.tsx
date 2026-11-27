@@ -173,7 +173,15 @@ export function ReportsPanel({ onClose }: { onClose: () => void }) {
               to={sp.get('to') || iso(new Date())}
               max={iso(new Date())}
               label="فترة التقرير"
-              onChange={(a, b) => { set('from', a); set('to', b); }} />
+              /* Both ends in ONE replace: two `set` calls each start from the
+                 same stale `sp`, so the second wiped the first and «من» fell
+                 back to the 30-day default (picked 15–20 Nov → 29 Oct–20 Nov). */
+              onChange={(a, b) => {
+                const p = new URLSearchParams(sp.toString());
+                if (a) p.set('from', a); else p.delete('from');
+                if (b) p.set('to', b); else p.delete('to');
+                router.replace(`/admin/reports?${p}`, { scroll: false });
+              }} />
             <div className="flex flex-wrap gap-1.5 pt-1">
               {([['month', 'هذا الشهر'], ['quarter', 'آخر ٣ أشهر'], ['year', 'هذه السنة']] as const)
                 .map(([k, label]) => (
