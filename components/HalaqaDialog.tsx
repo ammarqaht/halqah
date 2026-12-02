@@ -33,8 +33,10 @@ export function HalaqaDialog({ open, halaqa, onClose }:
     setTeacherId(halaqa?.teacherId ?? '');
     setErr('');
     fetch('/api/admin/teachers').then((r) => (r.ok ? r.json() : null))
-      .then((j) => j && setTeachers(j.teachers ?? [])).catch(() => { /* free-text name still works */ });
-  }, [open, halaqa]);
+      .then((j) => j && setTeachers(j.teachers ?? []))
+      .catch(() => setErr('تعذّر تحميل قائمة المعلمين — تقدر تكتب الاسم يدويًا.'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, halaqa?.id]);
   const picked = teachers.find((t) => t.id === teacherId) ?? null;
   const movesFrom = picked?.halaqa && picked.halaqa.id !== f.id ? picked.halaqa : null;
 
@@ -50,7 +52,7 @@ export function HalaqaDialog({ open, halaqa, onClose }:
   const unassign = async () => {
     if (!halaqa?.teacherId) return;
     setBusy(true); setErr('');
-    try { await assign({ teacherId: null, halaqaId: f.id }); setTeacherId(''); onClose(); }
+    try { await flushToServer(); await assign({ teacherId: null, halaqaId: f.id }); setTeacherId(''); onClose(); }
     catch (e) { setErr(e instanceof Error ? e.message : 'تعذّر.'); }
     setBusy(false);
   };
@@ -67,9 +69,11 @@ export function HalaqaDialog({ open, halaqa, onClose }:
 
   const save = async () => {
     const teacherName = picked?.fullName ?? f.teacher.trim();
-    const name = f.name.trim() || (teacherName ? `تحفيظ ${teacherName} (${f.timeSlot})` : '');
+    /* A name that was only ever derived from the old teacher follows the new one. */
+    const wasDerived = !!halaqa && f.name.trim() === `تحفيظ ${halaqa.teacher} (${halaqa.timeSlot})`;
+    const name = (!wasDerived && f.name.trim()) || (teacherName ? `تحفيظ ${teacherName} (${f.timeSlot})` : '');
     if (!name || !teacherName) { setErr('اختر المعلم أو اكتب اسمه.'); return; }
-    store.upsertHalaqa({ ...f, teacher: teacherName, name });
+    store.upsertHalaqa({ ...f, teacher: teacherName, name, teacherId: f.teacherId ?? null });
     if (teacherId && teacherId !== (halaqa?.teacherId ?? '')) {
       /* The halaqa must exist on the server before an account can be bound to it. */
       setBusy(true); setErr('');

@@ -282,6 +282,16 @@ async function rebaseOnServer(): Promise<boolean> {
     if (!Array.isArray(remote[k])) continue;
     merged[k] = rebaseList(remote[k] as Rowed[], (cur[k] ?? []) as Rowed[], base[k] ?? new Map());
   }
+  /* The teacher account on a halaqa is the server's alone (ASSIGN in
+     /api/admin/teachers) — the save never sends it, so a local copy is never
+     confirmed and must not win a rebase. */
+  if (Array.isArray(remote.halaqat)) {
+    const srv = new Map((remote.halaqat as Halaqa[]).map((h) => [h.id, h]));
+    merged.halaqat = ((merged.halaqat ?? []) as Halaqa[]).map((h) => {
+      const r = srv.get(h.id);
+      return r ? { ...h, teacherId: r.teacherId ?? null, ...(h.teacherId !== (r.teacherId ?? null) ? { teacher: r.teacher, name: r.name } : {}) } : h;
+    });
+  }
   db = migrate(merged as unknown as DB);
   serverRev = typeof remote.rev === 'number' ? remote.rev : null;
   snapshot(db as unknown as Record<string, unknown>, remote);

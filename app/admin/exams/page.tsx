@@ -23,14 +23,14 @@ import { Tooltip } from '@/components/Tooltip';
 import { Num, pointWord, plural, studentWord } from '@/components/Num';
 import { usePanel } from '@/components/PanelState';
 import { store, useDB } from '@/lib/store';
-
-const UNPAID_HIDDEN_KEY = 'halqah.exams.unpaidHidden.v1';
 import { EXAM_TYPE_AR, EXAM_TYPE_TONE, type ExamType } from '@/lib/points';
 import { scoreMax, SCORE_DEDUCTIONS } from '@/lib/exams';
 import type { Exam } from '@/lib/types';
 import { foldArabic, shortName } from '@/lib/normalise';
 import { formatDate } from '@/lib/dates';
 import { cx } from '@/lib/cx';
+
+const UNPAID_HIDDEN_KEY = 'halqah.exams.unpaidHidden.v1';
 
 /** A tajweed exam carries no counters in the client's sheet, so there is
     nothing to break down — and an empty tooltip is worse than none. */
@@ -155,7 +155,9 @@ function ExamsScreen() {
 
   /* Which unpaid exams the supervisor has already been told about and hid. */
   const [unpaidHidden, setUnpaidHidden] = useState<Set<string>>(new Set());
+  const [hiddenLoaded, setHiddenLoaded] = useState(false);
   useEffect(() => {
+    setHiddenLoaded(true);
     try {
       const v = JSON.parse(localStorage.getItem(UNPAID_HIDDEN_KEY) ?? '[]');
       if (Array.isArray(v)) setUnpaidHidden(new Set(v.map(String)));
@@ -221,7 +223,7 @@ function ExamsScreen() {
         {/* «اجتاز ولم تُصرف نقاطه» — actionable, so it says what to do about it */}
         {/* «امكانية اخفاء اشعار لم تُصرف نقاط…» (client, Dec 2026). Hidden for
             the exams it named when hidden; a new unpaid exam brings it back. */}
-        {totals.unpaid.some((e) => !unpaidHidden.has(e.id)) && (
+        {hiddenLoaded && totals.unpaid.some((e) => !unpaidHidden.has(e.id)) && (
           <div className="rise mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-warn-200 bg-warn-100 px-4 py-3">
             <AlertTriangle size={18} className="shrink-0 text-warn-700" />
             <p className="min-w-0 flex-1 text-base2 text-warn-700">
