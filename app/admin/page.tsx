@@ -19,6 +19,7 @@ import { derive } from '@/lib/derive';
 import { cx } from '@/lib/cx';
 import { TodayProgress } from '@/components/TodayProgress';
 import { AssignmentRequestsAlert } from '@/components/AssignmentRequestsAlert';
+import { JoinRequestsAlert } from '@/components/JoinRequests';
 import { useMyName, greeting, shortGreetingName } from '@/lib/useMe';
 
 const TRACK_TONE: Record<string, string> = {
@@ -87,6 +88,7 @@ export default function OverviewPage() {
 
         {/* طلبات المعلمين على المقرّرات — تظهر قبل كل شيء حين تكون، وتغيب
             حين لا تكون. */}
+        <JoinRequestsAlert />
         <AssignmentRequestsAlert />
 
         {/* اختبارات اليوم — the panel counts them, but the panel is closed

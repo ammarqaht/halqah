@@ -30,6 +30,16 @@ export async function POST(req: Request) {
 
   const r = await authenticateStudent(String(username), String(pin).replace(/\D/g, ''));
   if (!r.ok) {
+    /* A boy from the registration page holds his number before he is
+       accepted. «Wrong password» would send him back to retype it forever. */
+    if (r.reason !== 'LOCKED') {
+      const waiting = await db.joinRequest.findFirst({
+        where: { loginNo: String(username), status: 'PENDING' }, select: { nationalId: true } });
+      if (waiting && waiting.nationalId === String(pin).replace(/\D/g, '')) {
+        return NextResponse.json(
+          { error: 'طلب تسجيلك عند المشرف ولم يُقبل بعد. يعمل رقمك حين يُقبل.' }, { status: 403 });
+      }
+    }
     return NextResponse.json(
       { error: r.reason === 'LOCKED' ? STUDENT_LOCKED : BAD_CREDENTIALS },
       { status: r.reason === 'LOCKED' ? 429 : 401 });

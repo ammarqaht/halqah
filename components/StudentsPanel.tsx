@@ -12,15 +12,18 @@ import { TRACK_AR, type Halaqa } from '@/lib/types';
 import { Num } from '@/components/Num';
 import { shortName } from '@/lib/normalise';
 import { cx } from '@/lib/cx';
+import { useJoinCount } from '@/components/JoinRequests';
 
 export function StudentsPanel({ onClose }: { onClose: () => void }) {
   const db = useDB();
   const router = useRouter();
   const sp = useSearchParams();
   const [editing, setEditing] = useState<Halaqa | 'new' | null>(null);
+  const joinCount = useJoinCount();
 
   const set = (key: string, val: string | null) => {
     const next = new URLSearchParams(sp.toString());
+    next.delete('list');
     if (val === null || next.get(key) === val) next.delete(key); else next.set(key, val);
     router.replace(`/admin/students${next.toString() ? `?${next}` : ''}`, { scroll: false });
   };
@@ -58,12 +61,15 @@ export function StudentsPanel({ onClose }: { onClose: () => void }) {
 
         <PanelGroup label="الحلقات">
         <PanelItem onClick={() => router.push('/admin/students/accounts')}>حسابات الطلاب</PanelItem>
+        <PanelItem tour="join-requests-nav" active={sp.get('list') === 'requests'} tone={joinCount ? 'warn' : undefined}
+          count={joinCount || undefined}
+          onClick={() => router.push('/admin/students?list=requests')}>طلبات التسجيل</PanelItem>
           <button onClick={() => setEditing('new')}
             className="mb-1.5 flex w-full items-center gap-2 rounded-md border border-dashed border-ink-300 px-2 py-2 text-panel text-ink-600 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800">
             <Plus size={15} strokeWidth={2} /> إضافة حلقة
           </button>
 
-          <PanelItem active={!halaqa} onClick={() => set('halaqa', null)} count={counts.active}>
+          <PanelItem active={!halaqa && sp.get('list') !== 'requests'} onClick={() => router.push('/admin/students')} count={counts.active}>
             كل الطلاب
           </PanelItem>
 

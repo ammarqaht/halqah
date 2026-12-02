@@ -985,3 +985,36 @@ model ReleaseView {
   @@id([audience, userId, releaseId])
   @@map("release_views")
 }
+
+/**
+ * طلب تسجيل طالب جديد — من صفحة التسجيل العامة `/register`.
+ * «نحتاج صفحة للطالب الجديد الي يبي يسجل … ثم يوصل الطلب الى صفحة الاشراف ويتم
+ * قبول الطلب من المشرف وتحويله للحلقة» (العميل، ديسمبر ٢٠٢٦).
+ * ليس طالبًا بعد: لا يدخل أيّ عدّ ولا تقرير حتى يقبله المشرف، فيُنشأ له صفّ في
+ * `students` وحسابه. ورقم دخوله يُحجز ساعة الطلب ويُعرض عليه في الحال، فيعرف
+ * رقمه وكلمة مروره (هويته) قبل أن يُقبل، ويعمل الرقم عند القبول.
+ */
+model JoinRequest {
+  id            String    @id @default(cuid())
+  fullName      String    @map("full_name")
+  nationalId    String    @map("national_id")
+  /** ميلادي `YYYY-MM-DD`، كـ`students.birth_date`. */
+  birthDate     String    @map("birth_date")
+  guardianPhone String    @map("guardian_phone")
+  stage         String
+  grade         String
+  /** رقم الدخول المحجوز له — من سلسلة أرقام الطلاب نفسها. */
+  loginNo       String    @unique @map("login_no")
+  /** `PENDING` · `APPROVED` · `REJECTED` */
+  status        String    @default("PENDING")
+  studentId     String?   @map("student_id")
+  decidedById   String?   @map("decided_by_id")
+  decidedByName String    @default("") @map("decided_by_name")
+  decidedAt     DateTime? @map("decided_at")
+  decisionNote  String    @default("") @map("decision_note")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([nationalId])
+  @@map("join_requests")
+}

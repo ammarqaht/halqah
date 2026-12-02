@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { promisedLoginNos } from '@/lib/credentials';
 import { readSession, hashPin, isLoginId, isNationalId } from '@/lib/auth';
 
 /* Edit one boy's account: his login number, his password, or shut it.
@@ -62,6 +63,11 @@ export async function PATCH(req: Request) {
   if (typeof active === 'boolean') data.active = active;
   if (!Object.keys(data).length) return NextResponse.json({ error: 'لا تغيير.' }, { status: 400 });
 
+  /* A number promised to someone on the registration page is not free. */
+  if (data.username && (await promisedLoginNos(db)).includes(String(data.username))) {
+    return NextResponse.json(
+      { error: 'هذا الرقم محجوز لطلب تسجيل لم يُقضَ فيه بعد. اختر رقمًا آخر.' }, { status: 409 });
+  }
   const existing = await db.studentCredential.findUnique({ where: { studentId: student.id } });
   if (!existing) {
     if (!data.username) return NextResponse.json(

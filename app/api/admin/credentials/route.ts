@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { promisedLoginNos } from '@/lib/credentials';
 import { readSession, hashPin, loginIdFor, LOGIN_ID_FIRST } from '@/lib/auth';
 
 /* حسابات الطلاب.
@@ -74,7 +75,8 @@ export async function POST(req: Request) {
   ]);
 
   const have = new Map(existing.map((c) => [c.studentId, c]));
-  const taken = new Set(existing.map((c) => c.username));
+  /* Numbers promised on the registration page are taken too. */
+  const taken = new Set([...existing.map((c) => c.username), ...await promisedLoginNos(db)]);
   let next = LOGIN_ID_FIRST;
   const nextFree = () => {
     while (taken.has(String(next))) next++;

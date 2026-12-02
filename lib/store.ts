@@ -290,6 +290,19 @@ async function rebaseOnServer(): Promise<boolean> {
   return true;
 }
 
+/** Take what the server wrote on its own (an accepted registration, say) into
+    this page, keeping this page's unsent edits on top. */
+export async function pullFromServer(): Promise<void> {
+  if (!hydrated) return;
+  if (inFlight) await inFlight;
+  rebasing = 0;
+  try { await rebaseOnServer(); } catch { /* offline — the next hydrate picks it up */ }
+  rebasing = 0;
+  /* Edits still owed to the server are now part of `base`; send them now, or a
+     later rebase would read them as untouched and take the server's copy. */
+  if (readUnsent().size) schedulePush();
+}
+
 async function pushNow(): Promise<void> {
   setSync('saving');
   try {

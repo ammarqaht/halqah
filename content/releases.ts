@@ -21,7 +21,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   ArrowLeftCircle, BookOpenCheck, EyeOff, Pencil, Coins, Smartphone, Calculator, KeyRound, LogIn, TrendingUp, UserCheck, CalendarDays, ClipboardList, Crown, Eye, FileSpreadsheet, GraduationCap,
-  Layers3, ListChecks, MessageSquareText, Printer, ShieldCheck, Store, Users,
+  Layers3, ListChecks, MessageSquareText, Printer, ShieldCheck, Store, Users, UserPlus, Link2,
 } from 'lucide-react';
 
 export type Audience = 'admin' | 'teacher' | 'student';
@@ -52,6 +52,31 @@ export type Release = {
 };
 
 export const RELEASES: Release[] = [
+  {
+    id: '2026-12-02-join-requests',
+    date: '2026-12-02',
+    audience: ['admin'],
+    title: 'صفحة تسجيل للطلاب الجدد',
+    summary:
+      'صار لأولياء الأمور صفحة يسجّلون فيها أبناءهم بأنفسهم. يصلك كل طلب في «الطلاب والحلقات»، فتختار حلقته ومساره وتقبله، فيصير طالبًا عندك وحسابه جاهز.',
+    points: [
+      { icon: Link2, title: 'رابط واحد ترسله',
+        body: 'alabdulkarim.medaad.tech/register — فيه تعريف قصير بالحلقات ثم النموذج: الاسم والهوية والميلاد وجوال وليّ الأمر والمرحلة والصف.' },
+      { icon: UserPlus, title: 'تقبله وتسنده إلى حلقة',
+        body: 'في «طلبات التسجيل» تختار الحلقة والمسار ثم «قبول وإسناد». ويظهر تنبيه في الرئيسية حين يصل طلب.' },
+      { icon: KeyRound, title: 'رقم الدخول يُعطى فورًا',
+        body: 'يرى الطالب رقم دخوله عند الإرسال، وكلمة مروره هويته. ويعمل الرقم حين تقبله.' },
+    ],
+    tour: {
+      href: '/admin/students?list=requests',
+      steps: [
+        { target: 'join-requests-nav', title: 'طلبات التسجيل',
+          body: 'هنا تصل الطلبات، والرقم بجانبها عدد ما ينتظر قرارك.' },
+        { target: 'join-requests', title: 'اقبل وأسند',
+          body: 'لكل طلب اختر الحلقة والمسار ثم «قبول وإسناد». ولو رفضت، اكتب السبب ليراه وليّ الأمر.' },
+      ],
+    },
+  },
   {
     id: '2026-11-27-report-period',
     date: '2026-11-27',

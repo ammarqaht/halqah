@@ -21,6 +21,7 @@ import { TRACK_AR, STATUS_AR, type Student } from '@/lib/types';
 import { foldArabic, shortName } from '@/lib/normalise';
 import { cx } from '@/lib/cx';
 import { StudentProfile } from '@/components/StudentProfile';
+import { JoinRequests } from '@/components/JoinRequests';
 
 const TRACK_TONE = { GOLDEN: 'warn', SILVER: 'ink', TALQEEN: 'info' } as const;
 
@@ -133,6 +134,19 @@ function StudentsScreen() {
     const t = id ? db.halaqat.find((h) => h.id === id)?.teacher : null;
     return t ? shortName(t) : '—';
   };
+
+  /* طلبات التسجيل — من صفحة `/register`، تُقبل هنا وتُسند إلى حلقة. */
+  if (sp.get('list') === 'requests') {
+    return (
+      <>
+        <TopBar title="الطلاب والحلقات" crumbs={['طلبات التسجيل']}
+          panelOpen={panelOpen} onOpenPanel={() => setPanelOpen(true)} />
+        <div className="mx-auto max-w-column px-6 py-8 pb-16" data-tour="join-requests">
+          <JoinRequests />
+        </div>
+      </>
+    );
+  }
 
   if (!db.students.length) {
     return (

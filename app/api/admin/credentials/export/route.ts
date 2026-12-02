@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 import { db } from '@/lib/db';
+import { promisedLoginNos } from '@/lib/credentials';
 import { readSession, hashPin, LOGIN_ID_FIRST } from '@/lib/auth';
 
 /* ملف حسابات الطلاب — الحلقة · الطالب · رقم الدخول · كلمة المرور.
@@ -21,7 +22,8 @@ export async function POST() {
   ]);
   const halaqaName = new Map(halaqat.map((h) => [h.id, h.teacher || h.name]));
   const existing = new Map(creds.map((c) => [c.studentId, c]));
-  const taken = new Set(creds.map((c) => c.username));
+  /* Numbers promised on the registration page are taken too. */
+  const taken = new Set([...creds.map((c) => c.username), ...await promisedLoginNos(db)]);
   let next = LOGIN_ID_FIRST;
   const nextFree = () => {
     while (taken.has(String(next))) next++;

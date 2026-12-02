@@ -42,9 +42,12 @@ export async function issueMissingAccounts(
     }),
     tx.studentCredential.findMany({ select: { studentId: true, username: true } }),
   ]);
+  /* Numbers already promised on the registration page (JoinRequest) are taken
+     too — the boy was told his number before he was accepted. */
+  const promised = await promisedLoginNos(tx);
 
   const have = new Set(existing.map((c) => c.studentId));
-  const taken = new Set(existing.map((c) => c.username));
+  const taken = new Set([...existing.map((c) => c.username), ...promised]);
   let next = LOGIN_ID_FIRST;
   const nextFree = () => {
     while (taken.has(String(next))) next++;
@@ -201,4 +204,36 @@ export async function resetTeacherPassword(
     },
   });
   return password;
+}
+
+
+/**
+ * Login numbers promised on the registration page and not yet taken up — a
+ * PENDING request's number. Approved ones are already credentials; a rejected
+ * applicant is never told to sign in, so his number may be reused.
+ */
+export async function promisedLoginNos(
+  tx: Prisma.TransactionClient | { joinRequest: Prisma.TransactionClient['joinRequest'] },
+): Promise<string[]> {
+  const rows = await tx.joinRequest.findMany({ where: { status: 'PENDING' }, select: { loginNo: true } });
+  return rows.map((r) => r.loginNo);
+}
+
+/**
+ * The next free student login number, for a registration request.
+ * Free means: no account holds it and no pending request was promised it.
+ * The unique index on `join_requests.login_no` settles two requests racing for
+ * the same one — the loser retries (see /api/join).
+ */
+export async function nextStudentLoginNo(tx: Prisma.TransactionClient): Promise<string> {
+  const [creds, promised] = await Promise.all([
+    tx.studentCredential.findMany({ select: { username: true } }),
+    tx.joinRequest.findMany({ select: { loginNo: true } }),
+  ]);
+  /* Every number a request ever held is avoided here — login_no is unique on
+     the table, rejected rows included. */
+  const taken = new Set([...creds.map((c) => c.username), ...promised.map((p) => p.loginNo)]);
+  let n = LOGIN_ID_FIRST;
+  while (taken.has(String(n))) n++;
+  return String(n);
 }
