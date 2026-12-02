@@ -8,6 +8,7 @@ import { toStudent, toHalaqa } from '@/lib/serialize';
 import type { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { json } from '@/lib/compress';
+import { deletedHalaqaIds, markHalaqatDeleted } from '@/lib/halaqaTombstone';
 
 /* The whole working set, in one request and out in one.
    Eleven of the fourteen entities lived in localStorage: the points ledger,
@@ -256,9 +257,14 @@ export async function PUT(req: Request) {
           await tx.student.updateMany({
             where: { halaqaId: { in: gone } }, data: { halaqaId: null } });
           await tx.halaqa.deleteMany({ where: { id: { in: gone } } });
+          await markHalaqatDeleted(tx, gone);
         }
         const haveHalaqa = new Map((await tx.halaqa.findMany()).map((h) => [h.id, h]));
+        /* An old page still holding a deleted halaqa must not bring it back
+           (lib/halaqaTombstone). */
+        const buried = await deletedHalaqaIds(tx);
         for (const h of sentHalaqat) {
+          if (buried.has(String(h.id))) continue;
           const row = {
             name: String(h.name ?? ''),
             teacher: String(h.teacher ?? ''),
@@ -287,6 +293,11 @@ export async function PUT(req: Request) {
          typed into, and neither did any correction to an existing one. The
          guard that matters is kept: nothing here removes a student, and the
          409 above still refuses a save that would empty the tables. */
+      /* A student may still point at a halaqa this save did not create — one
+         deleted since (lib/halaqaTombstone) or one never sent. He goes to
+         «بلا حلقة» rather than failing the whole save on a foreign key. */
+      const validHalaqa = new Set(
+        (await tx.halaqa.findMany({ select: { id: true } })).map((h) => h.id));
       const byId = new Map(roster.map((r) => [r.id, r as Record<string, unknown>]));
       const incoming = (s.students ?? []) as Record<string, unknown>[];
       const fresh: string[] = [];
@@ -296,7 +307,7 @@ export async function PUT(req: Request) {
           fullName: String(st.fullName ?? ''),
           nationalId: (st.nationalId as string) || null,
           track: (st.track as string) || null,
-          halaqaId: (st.halaqaId as string) || null,
+          halaqaId: validHalaqa.has(String(st.halaqaId)) ? String(st.halaqaId) : null,
           grade: String(st.grade ?? ''),
           stage: String(st.stage ?? ''),
           nationality: String(st.nationality ?? ''),

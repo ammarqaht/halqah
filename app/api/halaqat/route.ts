@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { bumpRev } from '@/lib/rev';
 import { readSession } from '@/lib/auth';
 import { toHalaqa } from '@/lib/serialize';
+import { deletedHalaqaIds, markHalaqatDeleted } from '@/lib/halaqaTombstone';
 
 export async function POST(req: Request) {
   const session = await readSession();
@@ -25,6 +26,11 @@ export async function POST(req: Request) {
     track: h.track || null,
     notes: h.notes || null,
   };
+
+  /* A page still holding a deleted halaqa must not bring it back. */
+  if (data.id && (await deletedHalaqaIds(db)).has(String(data.id))) {
+    return NextResponse.json({ error: 'هذه الحلقة محذوفة. حدّث الصفحة.' }, { status: 410 });
+  }
 
   try {
     const saved = await db.halaqa.upsert({
@@ -55,10 +61,11 @@ export async function DELETE(req: Request) {
 
   try {
     const n = await db.student.count({ where: { halaqaId: id } });
-    await db.$transaction([
-      db.student.updateMany({ where: { halaqaId: id }, data: { halaqaId: null } }),
-      db.halaqa.delete({ where: { id } }),
-    ]);
+    await db.$transaction(async (tx) => {
+      await tx.student.updateMany({ where: { halaqaId: id }, data: { halaqaId: null } });
+      await tx.halaqa.delete({ where: { id } });
+      await markHalaqatDeleted(tx, [id]);
+    });
     await db.auditLog.create({
       data: { actorId: session.sub, action: 'DELETE_HALAQA', entity: 'halaqa', entityId: id,
               before: { detachedStudents: n } },

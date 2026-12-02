@@ -447,10 +447,17 @@ export async function hydrateFromServer(): Promise<void> {
       merged.students = [...(remote.students as Student[]), ...local];
       if (local.length) carried += local.length;
     }
+    /* A halaqa only this browser holds is kept ONLY if this browser added it
+       and has not sent it yet. Kept unconditionally, a copy taken before a
+       halaqa was deleted brought it back on every load — «حلقة تركي جمعه لا
+       تزال احذفها وترجع» (client, 1 Dec 2026). */
     if (Array.isArray(remote.halaqat) && remote.halaqat.length) {
       const names = new Set((remote.halaqat as Halaqa[]).map((h) => h.name));
-      merged.halaqat = [...(remote.halaqat as Halaqa[]),
-                        ...base0.halaqat.filter((h) => !names.has(h.name))];
+      const ids = new Set((remote.halaqat as Halaqa[]).map((h) => h.id));
+      const mine = unsent.has('halaqat')
+        ? base0.halaqat.filter((h) => !names.has(h.name) && !ids.has(h.id)) : [];
+      merged.halaqat = [...(remote.halaqat as Halaqa[]), ...mine];
+      if (mine.length) carried += mine.length;
     }
     db = migrate(merged);
     /* In step with the server as of this load (lib/rev). */
@@ -492,7 +499,7 @@ function commit(next: DB) {
   readUnsent();
   const prev = db;
   let marked = false;
-  for (const k of SYNCED) {
+  for (const k of [...SYNCED, 'halaqat'] as const) {
     if (next[k] !== prev[k] && !unsent.has(k)) { unsent.add(k); marked = true; }
   }
   if (marked) writeUnsent();
