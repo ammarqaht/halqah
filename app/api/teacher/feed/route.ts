@@ -1,3 +1,4 @@
+import { loadExamTypesFrom } from '@/lib/examTypes';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { levelOf, pointerOf } from '@/lib/level';
@@ -22,6 +23,7 @@ const EXAMS = 10;
 const MOVES = 8;
 
 export async function GET(req: Request) {
+  await loadExamTypesFrom(db);   // custom exam types named (lib/examTypes)
   const g = await scope(req);
   if (!g.ok) return g.res;
 

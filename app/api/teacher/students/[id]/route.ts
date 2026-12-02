@@ -1,3 +1,4 @@
+import { loadExamTypesFrom } from '@/lib/examTypes';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { examView } from '@/lib/examView';
@@ -23,6 +24,7 @@ import { TRACK_AR, PLAN_KIND_AR, type PlanKind, type Track } from '@/lib/types';
 const GRID_DAYS = 92;
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  await loadExamTypesFrom(db);   // custom exam types named (lib/examTypes)
   const g = await scope(req);
   if (!g.ok) return g.res;
   const { who } = g;

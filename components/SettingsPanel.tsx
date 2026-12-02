@@ -11,7 +11,7 @@ import { Num } from '@/components/Num';
 import { useDB } from '@/lib/store';
 
 export type SettingsSection =
-  'me' | 'points' | 'accounts' | 'teachers' | 'messages' | 'database';
+  'exams' | 'me' | 'points' | 'accounts' | 'teachers' | 'messages' | 'database';
 
 export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; sub: string }[] = [
   { id: 'me',       label: 'حسابي',          sub: 'كلمة المرور، والمشرفون' },
@@ -21,6 +21,7 @@ export const SETTINGS_SECTIONS: { id: SettingsSection; label: string; sub: strin
      what they are: «بلوك النقاط اليومية في صفحة المعلمون انقلها إلى صفحة
      النقاط». */
   { id: 'points',   label: 'النقاط',         sub: 'ما يُمنح، وبنوده، واليومية' },
+  { id: 'exams',    label: 'أنواع الاختبارات', sub: 'إضافة وحذف، ونقاطها، ويومها في الخطة' },
   { id: 'accounts', label: 'حسابات الطلاب',  sub: 'اسم الدخول والرمز' },
   { id: 'teachers', label: 'المعلمون',       sub: 'حساباتهم، ومقرّرات طلابهم' },
   /* Its own page rather than a card at the foot of another: it WRITES to people

@@ -143,7 +143,7 @@ export function ExamsPanel({ onClose }: { onClose: () => void }) {
             <PanelItem active={!type} onClick={() => set('type', null)} count={db.exams.length}>
               كل الأنواع
             </PanelItem>
-            {TYPES.map((t) => {
+            {[...TYPES, ...[...counts.byType.keys()].filter((k) => !TYPES.includes(k as ExamType)) as ExamType[]].map((t) => {
               const n = counts.byType.get(t) ?? 0;
               if (!n) return null;               // a type never used is not a zero row
               return (

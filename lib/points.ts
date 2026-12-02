@@ -11,18 +11,26 @@ import type { Gift, PointCode, PointCodeBatch, PointTxn, Student, Track } from '
    in application code. Until that table exists they live here, in one object,
    read through the accessors below and nowhere else. */
 
+import { customExamName, customExamPoints } from './examTypes';
 export type ExamType = 'BADGE_GOLDEN' | 'BADGE_DIAMOND' | 'ASSOCIATION' | 'MOCK' | 'TAJWEED';
 
-export const EXAM_TYPE_AR: Record<ExamType, string> = {
+const BASE_TYPE_AR: Record<ExamType, string> = {
   BADGE_GOLDEN: 'الوسام الذهبي', BADGE_DIAMOND: 'الوسام الماسي',
   ASSOCIATION: 'اختبار الجمعية', MOCK: 'اختبار تجريبي', TAJWEED: 'اختبار تجويد',
 };
+/* A type the supervisor added (lib/examTypes) is named through the same lookup
+   every screen already uses. */
+const withCustom = (base: Record<ExamType, string>) =>
+  new Proxy(base, {
+    get: (t, k) => (typeof k === 'string' ? (t as Record<string, string>)[k] ?? customExamName(k) : undefined),
+  }) as Record<ExamType, string>;
+export const EXAM_TYPE_AR: Record<ExamType, string> = withCustom(BASE_TYPE_AR);
 
 /** One-word labels for columns with no room for «الوسام الذهبي» twice a row. */
-export const EXAM_TYPE_SHORT_AR: Record<ExamType, string> = {
+export const EXAM_TYPE_SHORT_AR: Record<ExamType, string> = withCustom({
   BADGE_GOLDEN: 'الذهبي', BADGE_DIAMOND: 'الماسي', ASSOCIATION: 'الجمعية',
   MOCK: 'تجريبي', TAJWEED: 'تجويد',
-};
+});
 
 /** The chip tone per exam type — the SAME everywhere a type is coloured, so a
     diamond is one colour across the log, the follow-up and the prints.
@@ -54,6 +62,8 @@ export function examPoints(
   if (!track || track === 'TALQEEN') return 0;
   if (type === 'MOCK') return 0;
   if (type === 'TAJWEED') return null;          // null ⇒ ask, do not suggest
+  const custom = customExamPoints(type);
+  if (custom) return custom[track] ?? 0;
   return table[track]?.[type] ?? EXAM_POINTS[track][type] ?? 0;
 }
 

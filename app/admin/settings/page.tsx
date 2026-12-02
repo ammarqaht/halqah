@@ -17,6 +17,7 @@ import { SETTINGS_SECTIONS, type SettingsSection } from '@/components/SettingsPa
 import { SupervisorSettingsCard } from '@/components/SupervisorSettings';
 import { TeacherSettingsCard } from '@/components/TeacherSettings';
 import { MessagesSettingsCard } from '@/components/MessagesSettings';
+import { ExamTypesSettingsCard } from '@/components/ExamTypesSettings';
 import { DailySettingsCard } from '@/components/DailySettings';
 import { ProgressSettingsCard } from '@/components/ProgressSettings';
 import { PointsResetCard } from '@/components/PointsReset';
@@ -105,6 +106,8 @@ function SettingsScreen() {
               with no undo belongs under everything it would undo. */}
           <PointsResetCard />
         </>}
+
+        {section === 'exams' && <ExamTypesSettingsCard />}
 
         {section === 'messages' && <MessagesSettingsCard />}
 

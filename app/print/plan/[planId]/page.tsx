@@ -27,6 +27,7 @@
    Printing is also what records the issue date — the screen calls
    `store.markPrinted` when it opens this route, because §9 is explicit that
    «الحفظ يقع تلقائيًا مع الطباعة — لا تحتاج زر حفظ منفصلًا». */
+import { useExamTypes } from '@/components/ExamTypesLoader';
 import { Fragment, Suspense, use, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
@@ -76,6 +77,8 @@ function Range({ r }: { r: PlanRow | undefined }) {
 }
 
 function PlanSheetInner({ params }: { params: Promise<{ planId: string }> }) {
+  const examTypes = useExamTypes();
+  const customOn = (day: number) => examTypes.custom.filter((c) => !c.deleted && c.planDay === day);
   const { planId } = use(params);
   const db = useDB();
   /* المنهج يُطلب عند الحاجة لا مع كل صفحة — راجع lib/store.ts */
@@ -311,6 +314,11 @@ function PlanSheetInner({ params }: { params: Promise<{ planId: string }> }) {
                   <td className={`${tcell} text-start text-[8.5px] font-normal`}>
                     {/* Clamped: an unbounded note would grow the row and spill
                         the sheet onto a second page — the merge's whole point. */}
+                    {/* A type the supervisor added and placed on this day
+                        (settings ← أنواع الاختبارات). */}
+                    {customOn(d.dayNo).map((c) => (
+                      <span key={c.id} className="me-1 font-medium text-brand-800">{c.name}{notes ? ' ·' : ''}</span>
+                    ))}
                     <span title={notes} style={{
                       display: '-webkit-box', WebkitLineClamp: 2,
                       WebkitBoxOrient: 'vertical', overflow: 'hidden',

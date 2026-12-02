@@ -1,3 +1,4 @@
+import { loadExamTypesFrom } from '@/lib/examTypes';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { shortName } from '@/lib/normalise';
@@ -58,6 +59,7 @@ const ORDER_AR: Record<string, string> = {
 };
 
 export async function GET() {
+  await loadExamTypesFrom(db);   // custom exam types named (lib/examTypes)
   const g = await scope();
   if (!g.ok) return g.res;
   const me = g.s.sub;

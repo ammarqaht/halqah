@@ -1,4 +1,5 @@
 'use client';
+import { ExamTypesLoader } from '@/components/ExamTypesLoader';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Rail } from '@/components/Rail';
 import { RouteVeil } from '@/components/RouteVeil';
@@ -61,6 +62,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <main className="thin-scroll flex-1 overflow-y-auto">
           {/* حساب المطوّر — says nothing here is kept (components/AdminDevBand). */}
           {mounted && <AdminDevBand />}
+          <ExamTypesLoader />
           <RouteVeil>{children}</RouteVeil>
           {/* داخل المنطقة التي تمرّ، لا مثبّتًا فوقها: `main` هنا هو الشيء
               الوحيد الذي يمرّر، وتثبيته يعني تغطية مساحة العمل. */}

@@ -29,6 +29,7 @@ import { Num, pointWord } from '@/components/Num';
 import { usePanel } from '@/components/PanelState';
 import { store, useDB, ensureCurriculum } from '@/lib/store';
 import { earnsPoints, examPoints, EXAM_TYPE_AR, type ExamType } from '@/lib/points';
+import { useExamTypes } from '@/components/ExamTypesLoader';
 import { DEFAULT_POINTS, POINTS_KEY, readPoints } from '@/lib/settings';
 import {
   ajzaExact, ajzaForExam, ajzaForLevel, isMidJuz, scoreFromCounters, isPassingFor, scoreMax, passMarkFor,
@@ -109,6 +110,14 @@ function RecordExam() {
 
   const [studentId, setStudentId] = useState('');
   const [type, setType] = useState<ExamType>('BADGE_GOLDEN');
+  /* The built-ins the supervisor kept, then the types he added
+     (settings ← أنواع الاختبارات). The current one always stays listed, so
+     editing an old exam of a since-hidden type still shows it selected. */
+  const examTypes = useExamTypes();
+  const typeChoices = [
+    ...TYPES.filter((t) => !examTypes.hidden.includes(t as 'MOCK' | 'TAJWEED') || t === type),
+    ...examTypes.custom.filter((c) => !c.deleted || c.id === type).map((c) => c.id as ExamType),
+  ];
   const [takenOn, setTakenOn] = useState(isoDate(new Date()));
   const [level, setLevel] = useState('');
   const [ajza, setAjza] = useState('');
@@ -640,7 +649,7 @@ function RecordExam() {
             <Sheet className="rise mb-4">
               <SheetHead title="نوع الاختبار" />
               <div className="flex flex-wrap gap-2">
-                {TYPES.map((t) => (
+                {typeChoices.map((t) => (
                   <button key={t} onClick={() => setType(t)}
                     className={cx('rounded-lg border px-3.5 py-2 text-body transition-colors',
                       type === t
