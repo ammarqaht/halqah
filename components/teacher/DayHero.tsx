@@ -24,7 +24,7 @@
    rather than identification.
    ───────────────────────────────────────────────────────────────────────── */
 import Link from 'next/link';
-import { ArrowLeft, CalendarPlus, LogOut } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, LogOut, MessageSquareText } from 'lucide-react';
 import { LogoMark } from '@/components/Logo';
 import { HijriText, Num } from '@/components/Num';
 import { AlertsBell } from '@/components/teacher/Alerts';
@@ -81,6 +81,12 @@ export function DayHero({ me, day, data, home, mode, onMode, children }: {
               hero is on, so the alerts are one tap from التسجيل too and not only
               from الرئيسية. It stays at every width; it is خروج that is a phone
               control, because the desktop bar carries its own. */}
+          {/* مراسلة — المشرفون وطلاب الحلقة (Dec 2026). Beside the bell, so it
+              is on every screen the hero is, without a sixth tab. */}
+          <Link href="/teacher/messages" aria-label="مراسلة" title="مراسلة"
+            className="press grid h-[34px] w-[34px] place-items-center rounded-lg bg-white/10 text-brand-100 transition-colors hover:bg-white/20 hover:text-white">
+            <MessageSquareText size={16} strokeWidth={1.9} />
+          </Link>
           <AlertsBell />
           <SignOutButton label="تسجيل الخروج"
             className="-me-1 flex h-[34px] items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs2 text-brand-100 transition-colors hover:bg-white/20 hover:text-white md:hidden">

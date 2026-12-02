@@ -81,6 +81,8 @@ export function MessagesSettingsCard() {
   const [students, setStudents] = useState<Student[]>([]);
   const [halaqat, setHalaqat] = useState<Halaqa[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  /* الوارد من المعلمين — «ل جميع المشرفين، مشرف معين» (client, Dec 2026). */
+  const [inbox, setInbox] = useState<{ id: string; body: string; from: string; toAll: boolean; at: string; read: boolean }[]>([]);
 
   const [audience, setAudience] = useState<Audience>('TEACHERS');
   const [scope, setScope] = useState<Scope>('ALL');
@@ -103,6 +105,13 @@ export function MessagesSettingsCard() {
       setStudents(d.students ?? []);
       setHalaqat(d.halaqat ?? []);
       setMessages(d.messages ?? []);
+      setInbox(d.inbox ?? []);
+      /* Shown is read: the unread marks stay on screen this visit, and the
+         home alert stops counting them. */
+      if ((d.inbox ?? []).some((m: { read: boolean }) => !m.read)) {
+        fetch('/api/admin/messages', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: '{}' }).then(() => window.dispatchEvent(new Event('halqah:inbox-read'))).catch(() => {});
+      }
     } catch { setErr('تعذّر الاتصال بالخادم.'); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -168,6 +177,26 @@ export function MessagesSettingsCard() {
 
   return (
     <>
+      {inbox.length > 0 && (
+        <Sheet className="rise mb-4" data-tour="teacher-inbox">
+          <SheetHead title="الوارد من المعلمين" meta="ما أرسله المعلمون إلى المشرفين" />
+          <ul className="divide-y divide-ink-150">
+            {inbox.map((m) => (
+              <li key={m.id} className="py-3">
+                <div className="flex flex-wrap items-center gap-2 text-panel text-ink-600">
+                  {!m.read && <span className="h-2 w-2 rounded-full bg-brand-700" aria-label="جديدة" />}
+                  <span className="font-medium text-ink-900">{m.from}</span>
+                  <span>·</span>
+                  <span>{m.toAll ? 'إلى كل المشرفين' : 'إليك'}</span>
+                  <span className="ms-auto text-micro text-ink-500"><Num>{m.at.slice(0, 10).replaceAll('-', '/')}</Num></span>
+                </div>
+                <p className="mt-1 whitespace-pre-wrap text-base2 text-ink-800">{m.body}</p>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+
       <Sheet className="rise mb-4">
         <SheetHead title="رسالة جديدة"
           meta="تصل في «تنبيهاتي» بعلامة غير مقروء — ولا تصل أولياء الأمور" />

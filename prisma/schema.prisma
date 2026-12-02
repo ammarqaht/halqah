@@ -845,12 +845,24 @@ model AdminMessage {
   scopeLabel    String   @default("") @map("scope_label")
   createdById   String?  @map("created_by_id")
   createdByName String   @default("") @map("created_by_name")
+  /**
+   * Who wrote it: `ADMIN` (the supervisor) or `TEACHER`. «امكانية ارسال رسالة
+   * خاصة داخل النظام ل جميع المشرفين، مشرف معين، لجميع الطلاب، طالب معين»
+   * (client, Dec 2026) — a teacher writes into the same table, to the
+   * supervisors (`audience = ADMINS`) or to the boys of his own halaqa.
+   */
+  fromRole      String   @default("ADMIN") @map("from_role")
+  /**
+   * With `audience = ADMINS`: the supervisor it is for, or null for all of them.
+   */
+  adminId       String?  @map("admin_id")
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@index([teacherId, createdAt])
   @@index([studentId, createdAt])
   @@index([audience, createdAt])
   @@index([groupId])
+  @@index([adminId])
   @@map("admin_messages")
 }
 
@@ -1017,4 +1029,16 @@ model JoinRequest {
   @@index([status, createdAt])
   @@index([nationalId])
   @@map("join_requests")
+}
+
+/**
+ * ما قرأه المشرف من رسائل المعلمين — `MESSAGE:<id>`, like the two tables above.
+ */
+model AdminAlertRead {
+  adminId String   @map("admin_id")
+  key     String
+  readAt  DateTime @default(now()) @map("read_at")
+
+  @@id([adminId, key])
+  @@map("admin_alert_reads")
 }

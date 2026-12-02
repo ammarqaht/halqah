@@ -56,8 +56,17 @@ export async function GET() {
     }),
     db.halaqa.findMany({ orderBy: { name: 'asc' },
       select: { id: true, name: true, teacher: true } }),
-    db.adminMessage.findMany({ orderBy: { createdAt: 'desc' }, take: 300 }),
+    /* What the supervisors sent — a teacher's sends are his own (and the
+       inbox below), not the office's «ما أُرسل». */
+    db.adminMessage.findMany({ where: { fromRole: 'ADMIN' }, orderBy: { createdAt: 'desc' }, take: 300 }),
   ]);
+  /* الوارد — من المعلمين إلى المشرفين، كلّهم أو هذا المشرف. */
+  const inboxRows = await db.adminMessage.findMany({
+    where: { audience: 'ADMINS', OR: [{ adminId: null }, { adminId: s.sub }] },
+    orderBy: { createdAt: 'desc' }, take: 60 });
+  const inboxRead = new Set((await db.adminAlertRead.findMany({
+    where: { adminId: s.sub, key: { in: inboxRows.map((m) => `MESSAGE:${m.id}`) } }, select: { key: true } }))
+    .map((r) => r.key));
 
   const halaqaName = new Map(halaqat.map((h) => [h.id, h.name || h.teacher]));
   const teacherName = new Map(teachers.map((t) => [t.id, t.fullName]));
@@ -106,6 +115,10 @@ export async function GET() {
       trackAr: x.track ? TRACK_AR[x.track as Track] : null,
     })),
     halaqat: halaqat.map((h) => ({ id: h.id, name: h.name || h.teacher })),
+    inbox: inboxRows.map((m) => ({
+      id: m.id, body: m.body, from: m.createdByName, toAll: !m.adminId,
+      at: m.createdAt.toISOString(), read: inboxRead.has(`MESSAGE:${m.id}`),
+    })),
     messages: [...byGroup.values()].slice(0, 40).map((c) => ({
       id: c.id, body: c.body, audience: c.audience, scopeLabel: c.scopeLabel,
       sent: c.sent, read: c.read, byName: c.byName, at: c.at,
@@ -245,4 +258,19 @@ export async function DELETE(req: Request) {
   await db.studentAlertRead.deleteMany({ where: { key: { in: keys } } });
 
   return NextResponse.json({ ok: true, removed: rows.length });
+}
+
+/** Mark the supervisor's inbox read — all of it, or the ids given. */
+export async function PATCH(req: Request) {
+  const s = await guard();
+  if (!s) return NextResponse.json({ error: 'غير مصرّح' }, { status: 401 });
+  const raw = await req.json().catch(() => ({}));
+  const ids: string[] = Array.isArray(raw.ids) ? raw.ids.map(String) : (await db.adminMessage.findMany({
+    where: { audience: 'ADMINS', OR: [{ adminId: null }, { adminId: s.sub }] }, select: { id: true } }))
+    .map((m) => m.id);
+  if (ids.length) {
+    await db.adminAlertRead.createMany({
+      data: ids.map((id) => ({ adminId: s.sub, key: `MESSAGE:${id}` })), skipDuplicates: true });
+  }
+  return NextResponse.json({ ok: true });
 }

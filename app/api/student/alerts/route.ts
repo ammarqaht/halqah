@@ -175,7 +175,7 @@ export async function GET() {
     push({
       kind: 'MESSAGE',
       key: alertKey('MESSAGE', m.id),
-      title: 'من الإدارة',
+      title: m.fromRole === 'TEACHER' ? `من معلمك ${m.createdByName}`.trim() : 'من الإدارة',
       body: m.body,
       at: m.createdAt.toISOString(),
     });
