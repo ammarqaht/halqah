@@ -50,6 +50,10 @@ export function PanelContext({ onClose }: { onClose: () => void }) {
       readyCount: counts.ready,
       lateCount: counts.late,
       overdueCount: counts.overdue,
+      /* Explicitly null from the server — an older cached halaqa without the
+         field must not be mistaken for one without a teacher. */
+      noTeacher: db.halaqat.filter((h) => h.teacherId === null).length,
+      noTeacherFirst: db.halaqat.find((h) => h.teacherId === null)?.id ?? '',
     };
   }, [db, isOverview]);
 
@@ -61,6 +65,9 @@ export function PanelContext({ onClose }: { onClose: () => void }) {
     const o = overview;
     const all: Alert[] = [
       { id: 'orphans', tone: 'risk', count: o.d.orphans, label: 'طالب بلا حلقة', href: '/admin/students?halaqa=none' },
+      /* «تكون الحلقة بلا معلم مع وجود اشعار بانه توجد حلقة بلا معلم لكي يتم
+         الاسناد لها» (client, Dec 2026). */
+      { id: 'noTeacher', tone: 'risk', count: o.noTeacher, label: 'حلقة بلا معلم', href: `/admin/students?halaqa=${o.noTeacherFirst}` },
       { id: 'flagged', tone: 'warn', count: o.d.flagged, label: 'رقم هوية يحتاج مراجعة', href: '/admin/students' },
       { id: 'due', tone: 'risk', count: o.dueExams, label: 'حان موعد اختباره', href: '/admin/exams/onsite' },
       { id: 'ready', tone: 'ok', count: o.readyCount, label: 'جاهز لاختبار الجمعية', href: '/admin/follow-up?list=ready' },

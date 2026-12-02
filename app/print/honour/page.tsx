@@ -6,7 +6,7 @@
 import { AutoPaged } from '@/components/print/Paged';
 import { Suspense, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits } from '@/components/Num';
 import { useDB } from '@/lib/store';
 import { balances, earnsPoints, EMPTY_BALANCE } from '@/lib/points';
@@ -35,7 +35,7 @@ function HonourSheet() {
     <>
 
       <AutoPaged title="لوحة الشرف">
-        <header className="mb-8 flex items-center justify-between gap-4 border-b-2 border-brand-700 pb-4">
+        <header className="mb-5 flex items-center justify-between gap-4 border-b-2 border-brand-700 pb-3">
           <LogoMark height={44} white={false} />
           <div className="text-center">
             <h1 className="font-display text-d2 text-ink-900">لوحة الشرف</h1>
@@ -43,7 +43,6 @@ function HonourSheet() {
               {halaqa ? `حلقة ${halaqa.teacher}` : 'حلقات جامع محمد العبدالكريم — حي أُحد'}
             </p>
           </div>
-          <LogoJamiyah height={44} />
         </header>
 
         {top.length === 0 ? (
@@ -51,8 +50,8 @@ function HonourSheet() {
         ) : (
           <ol>
             {top.map(({ s, b }, i) => (
-              <li key={s.id} className="keep flex items-center gap-5 border-b border-ink-150 py-4 last:border-0">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-display text-h2"
+              <li key={s.id} className="keep flex items-center gap-4 border-b border-ink-150 py-2.5 last:border-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-display text-h3"
                   style={i === 0
                     ? { background: '#F0EADC', color: '#7F6531', border: '2px solid #E2D6BC' }
                     : i < 3
@@ -61,7 +60,7 @@ function HonourSheet() {
                   <Num>{toArabicDigits(i + 1)}</Num>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display text-t1 text-ink-900">{s.fullName}</span>
+                  <span className="block truncate font-display text-xl2 text-ink-900">{s.fullName}</span>
                   <span className="block text-xs2 text-ink-500">
                     {s.halaqaId
                       ? shortName(db.halaqat.find((h) => h.id === s.halaqaId)?.teacher ?? '')
@@ -69,7 +68,7 @@ function HonourSheet() {
                   </span>
                 </span>
                 <span className="shrink-0 text-end">
-                  <span className="block font-display text-d2 leading-none text-brand-800">
+                  <span className="block font-display text-t1 leading-none text-brand-800">
                     <Num>{toArabicDigits(b.balance)}</Num>
                   </span>
                   <span className="block text-micro text-ink-500">نقطة</span>
@@ -79,7 +78,6 @@ function HonourSheet() {
           </ol>
         )}
 
-        <p className="keep mt-4 text-center text-xs2 text-ink-500">بارك الله فيهم وزادهم من فضله</p>
       </AutoPaged>
     </>
   );

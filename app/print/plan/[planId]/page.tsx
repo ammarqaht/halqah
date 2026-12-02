@@ -30,7 +30,7 @@
 import { Fragment, Suspense, use, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Printer } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num } from '@/components/Num';
 import { Btn } from '@/components/ui';
 import { store, useDB, ensureCurriculum, hydrateFromServer } from '@/lib/store';
@@ -196,7 +196,6 @@ function PlanSheetInner({ params }: { params: Promise<{ planId: string }> }) {
               حلقات جامع محمد العبدالكريم — الدمام، حي أُحد
             </p>
           </div>
-          <LogoJamiyah height={38} />
         </header>
 
         <table className="keep mb-3 w-full border-collapse text-sm2">

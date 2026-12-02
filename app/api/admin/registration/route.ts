@@ -41,7 +41,14 @@ export async function GET(req: Request) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) {
     return NextResponse.json({ error: 'تاريخ غير صحيح.' }, { status: 400 });
   }
-  const from = weekFrom(to);
+  /* «امكانية اختيار فترة التاريخ من الى» (client, Dec 2026). Without one it is
+     the week ending `to`, as it always was. Capped at a month: every halaqa
+     day is a column on a landscape sheet, and past that nobody can read it. */
+  const askedFrom = (url.searchParams.get('from') || '').slice(0, 10);
+  const monthBack = isoDate(new Date(Date.parse(`${to}T00:00:00`) - 30 * 86_400_000));
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(askedFrom) && askedFrom <= to
+    ? (askedFrom < monthBack ? monthBack : askedFrom)
+    : weekFrom(to);
   const halaqaId = url.searchParams.get('halaqa') || null;
 
   const halaqa = halaqaId

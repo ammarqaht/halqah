@@ -11,6 +11,9 @@
    someone who could not tell them apart. A pass is «✓ ٣» — the mark and how
    many ajza it covered; a failure is «✗ ٣» on an unshaded row. */
 import { Suspense, use, useMemo } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { usePages } from '@/components/usePages';
+import { PeriodLine } from '@/components/PeriodLine';
 import { Num, toArabicDigits } from '@/components/Num';
 import { PagedDoc, SecHead, Kpi, Kpis, TableTitle, type Block } from '@/components/print/Paged';
 import { shortName } from '@/lib/normalise';
@@ -37,11 +40,19 @@ const WEIGHT: Record<string, number> = {
   'آخر درس': 10, 'الجمعية': 8, 'الجزء': 4, 'آخر اختبار': 12, 'مستواه': 5, 'الدرجة': 5, 'ملاحظة': 14,
 };
 
+/** A page count, one decimal at most, Arabic digits. */
+const pg = (v: number | undefined | null) =>
+  v == null ? '—' : <Num>{toArabicDigits(Number.isInteger(v) ? v : v.toFixed(1))}</Num>;
+
 function HalaqaReport({ params }: { params: Promise<{ halaqaId: string }> }) {
   const { halaqaId } = use(params);
   const db = useDB();
   const show = useParts('halaqa');
-  const att = useAttendance({ halaqa: halaqaId });
+  const sp = useSearchParams();
+  const from = sp.get('from') || null;
+  const to = sp.get('to') || null;
+  const att = useAttendance({ halaqa: halaqaId, from, to });
+  const pages = usePages({ halaqa: halaqaId, from, to });
 
   const halaqa = db.halaqat.find((h) => h.id === halaqaId) ?? null;
   const rows = useMemo(() => followedRows(followUpRows(db))
@@ -76,17 +87,22 @@ function HalaqaReport({ params }: { params: Promise<{ halaqaId: string }> }) {
     {
       key: 'head', section: halaqa.timeSlot || 'الحلقة',
       node: <SecHead kicker="تقرير الحلقة" title={`حلقة ${halaqa.teacher}`}
-        lead={<>{halaqa.name} · جامع محمد العبدالكريم — حي أُحد</>} />,
+        lead={<>{halaqa.name} · جامع محمد العبدالكريم — حي أُحد
+          {from && to && <> · <PeriodLine from={from} to={to} /></>}</>} />,
     },
     {
       key: 'kpis',
       node: (
-        <Kpis>
+        <Kpis cols={7}>
           <Kpi tone="deep" value={<Num>{toArabicDigits(rows.length)}</Num>} label="طالبًا نشطًا" />
-          <Kpi tone="teal" value={attRate === null ? '—' : <Num>{toArabicDigits(attRate)}٪</Num>} label="نسبة الحضور"
-            note={att && att.total.recorded > 0
-              ? <><Num>{toArabicDigits(att.total.attended)}</Num> من <Num>{toArabicDigits(att.total.recorded)}</Num> تسجيلًا</>
-              : 'لا تسجيل بعد'} />
+          <Kpi tone="teal" value={attRate === null ? '—' : <Num>{toArabicDigits(attRate)}٪</Num>} label="نسبة الحضور" />
+          {/* «اجمالي عدد اوجه الحفظ (الدرس) واوجه المراجعة الصغرى والمراجعة
+              الكبرى» (client, Dec 2026) — from what was recited, lib/studentPages. */}
+          <Kpi tone="teal" value={pg(pages?.total.dars)} label="أوجه الحفظ (الدرس)"
+            note={pages ? <>{pg(pages.total.darsAjza)} جزء</> : undefined} />
+          <Kpi tone="deep" value={pg(pages?.total.sughra)} label="المراجعة الصغرى" />
+          <Kpi tone="deep" value={pg(pages?.total.kubra)} label="المراجعة الكبرى"
+            note={pages ? <>{pg(pages.total.kubraAjza)} جزء</> : undefined} />
           <Kpi tone="gold" value={<Num>{toArabicDigits(passed)}</Num>} label="اجتازوا اختبار الجمعية" />
           <Kpi tone="risk" value={<Num>{toArabicDigits(failed)}</Num>} label="لم يجتازوه" />
         </Kpis>
@@ -147,7 +163,7 @@ function HalaqaReport({ params }: { params: Promise<{ halaqaId: string }> }) {
      do not fit a portrait page without crushing the names. */
   return (
     <PagedDoc landscape title={`تقرير حلقة ${shortName(halaqa.teacher)}`} blocks={blocks}
-      deps={[rows, att, cols.length]} />
+      deps={[rows, att, pages, cols.length]} dense />
   );
 }
 

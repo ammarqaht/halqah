@@ -25,15 +25,30 @@ export type ReportId =
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** The last twelve weeks, Sunday to Saturday, newest first — `to` is the
+    Saturday, which is what /api/admin/knights reads. */
+function pastWeeks(): { to: string; label: string }[] {
+  const t = new Date();
+  const sat = new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() + 1));
+  return Array.from({ length: 12 }, (_, i) => {
+    const end = new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() - 7 * i);
+    const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 6);
+    const f = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`;
+    return { to: iso(end), label: `\u200F${f(start)} \u200F– ${f(end)}` };
+  });
+}
+
 export const REPORTS: {
   id: ReportId; label: string; icon: LucideIcon;
   needs?: 'halaqa' | 'student' | 'period';
   /** Some reports read better across everyone; those allow an empty choice. */
   optional?: boolean;
+  /** Reads an optional period — empty is the whole record. */
+  range?: boolean;
 }[] = [
-  { id: 'halaqa',      label: 'تقرير حلقة المعلّم',      icon: Users2,        needs: 'halaqa' },
-  { id: 'student',     label: 'التقرير الشامل للطالب',   icon: FileUser,      needs: 'student' },
-  { id: 'association', label: 'إحصاءات الجمعية',         icon: BarChart3 },
+  { id: 'halaqa',      label: 'تقرير حلقة المعلّم',      icon: Users2,        needs: 'halaqa', range: true },
+  { id: 'student',     label: 'التقرير الشامل للطالب',   icon: FileUser,      needs: 'student', range: true },
+  { id: 'association', label: 'إحصاءات الجمعية',         icon: BarChart3, range: true },
   { id: 'ready',       label: 'الجاهزون لاختبار الجمعية', icon: Award,        needs: 'halaqa', optional: true },
   { id: 'points',      label: 'قائمة نقاط الحلقة',       icon: Coins,         needs: 'halaqa' },
   { id: 'honour',      label: 'لوحة الشرف',              icon: Trophy,        needs: 'halaqa', optional: true },
@@ -45,13 +60,13 @@ export const REPORTS: {
   /* أسبوع حلقة على ورقة عرضية: الطلاب صفوفًا والأيام أعمدة — «تقرير تسجيل معلم»
      (client, 18 Sep 2026). It needs a halaqa and means little without one, so
      it is not optional. */
-  { id: 'registration', label: 'تسجيل المعلم — أسبوع',    icon: CalendarCheck, needs: 'halaqa' },
-  { id: 'period',      label: 'بيانات فترة',             icon: CalendarRange, needs: 'period' },
+  { id: 'registration', label: 'تسجيل المعلم',    icon: CalendarCheck, needs: 'halaqa', range: true },
+  { id: 'period',      label: 'التقرير التفصيلي',             icon: CalendarRange, needs: 'period' },
   /* The home screen's old «تقدّم الحلقات» — «وإحصائيات الفترة تكون في التقارير»
      (client, 18 Sep 2026). It is the رتل file's own arithmetic and belongs
      where a period is chosen deliberately, not on the screen that answers
      «what is happening this afternoon». */
-  { id: 'progress',    label: 'تقدّم الحلقات — للفترة',   icon: TrendingUp, needs: 'period' },
+  { id: 'progress',    label: 'التقرير المختصر',   icon: TrendingUp, needs: 'period' },
   { id: 'pick-list',   label: 'قائمة تسليم الهدايا',     icon: PackageCheck },
   { id: 'bookings',    label: 'اختبارات اليوم',          icon: ClipboardList },
 ];
@@ -115,6 +130,21 @@ export function ReportsPanel({ onClose }: { onClose: () => void }) {
         </PanelGroup>
       )}
 
+      {/* «امكانية اختيار احد الاسابيع السابقة ومعرفة فرسانه» (client, Dec 2026). */}
+      {current === 'knights' && (
+        <PanelGroup label="الأسبوع">
+          <select aria-label="الأسبوع" value={sp.get('week') ?? ''}
+            onChange={(e) => set('week', e.target.value)}
+            className="h-11 w-full rounded-md border border-ink-200 bg-paper px-3 text-panel text-ink-800 hover:border-ink-300 focus:border-brand-700 focus:outline-none">
+            {pastWeeks().map((w, i) => (
+              <option key={w.to} value={i === 0 ? '' : w.to}>
+                {i === 0 ? 'الأسبوع الماضي' : `أسبوع ${w.label}`}
+              </option>
+            ))}
+          </select>
+        </PanelGroup>
+      )}
+
       {/* «خلني اقدر اختار وش اطبع» (client, 10 Oct 2026) — every report that has
           parts lists them here: its sections, or its columns. The choice rides
           in the URL (lib/reportParts), so the preview beside this panel and
@@ -159,7 +189,7 @@ export function ReportsPanel({ onClose }: { onClose: () => void }) {
       })()}
 
       {/* بيانات فترة — the only report whose subject is a span of time. */}
-      {report.needs === 'period' && (
+      {(report.needs === 'period' || report.range) && (
         <PanelGroup label="الفترة">
           <div className="space-y-2 px-1.5">
             {/* ONE calendar, in the site's own identity — «خانات تحديد فترة في
@@ -169,8 +199,8 @@ export function ReportsPanel({ onClose }: { onClose: () => void }) {
                 set to an impossible order, and looks like Windows on an Arabic
                 screen — the three complaints §7.2 answers. */}
             <DateRangeField chrome="field"
-              from={sp.get('from') || iso(new Date(Date.now() - 29 * 86_400_000))}
-              to={sp.get('to') || iso(new Date())}
+              from={sp.get('from') || (report.range ? '' : iso(new Date(Date.now() - 29 * 86_400_000)))}
+              to={sp.get('to') || (report.range ? '' : iso(new Date()))}
               max={iso(new Date())}
               label="فترة التقرير"
               /* Both ends in ONE replace: two `set` calls each start from the
@@ -183,6 +213,18 @@ export function ReportsPanel({ onClose }: { onClose: () => void }) {
                 router.replace(`/admin/reports?${p}`, { scroll: false });
               }} />
             <div className="flex flex-wrap gap-1.5 pt-1">
+              {report.range && (
+                <button onClick={() => {
+                  const p = new URLSearchParams(sp.toString());
+                  p.delete('from'); p.delete('to');
+                  router.replace(`/admin/reports?${p}`, { scroll: false });
+                }}
+                  className={`rounded-lg border px-2 py-1 text-micro transition-colors ${!sp.get('from') && !sp.get('to')
+                    ? 'border-brand-700 bg-brand-50 text-brand-800'
+                    : 'border-ink-200 bg-paper text-ink-600 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-800'}`}>
+                  المدة كاملة
+                </button>
+              )}
               {([['month', 'هذا الشهر'], ['quarter', 'آخر ٣ أشهر'], ['year', 'هذه السنة']] as const)
                 .map(([k, label]) => (
                 <button key={k} onClick={() => {
@@ -200,7 +242,9 @@ export function ReportsPanel({ onClose }: { onClose: () => void }) {
               ))}
             </div>
             <p className="pt-1 text-micro leading-relaxed text-ink-500">
-              اتركهما فارغين للمدة كاملة. التقرير يصف ما حدث في الفترة، لا من كان مقيَّدًا فيها.
+              {report.range
+                ? 'بلا فترة يُحسب التقرير على المدة كاملة.'
+                : 'اتركهما فارغين للمدة كاملة. التقرير يصف ما حدث في الفترة، لا من كان مقيَّدًا فيها.'}
             </p>
           </div>
         </PanelGroup>

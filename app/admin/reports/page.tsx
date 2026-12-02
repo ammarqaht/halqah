@@ -18,24 +18,25 @@ import { cx } from '@/lib/cx';
 
 /** Where each report actually lives, once its choices are filled in. */
 function baseHref(id: ReportId, halaqa: string, student: string,
-                  from = '', to = ''): string | null {
+                  from = '', to = '', week = ''): string | null {
+  /* The period rides along on every report that reads one. Empty means the
+     whole record — each sheet says so in its own subtitle. */
+  const q = (...xs: (string | false)[]) => {
+    const s = xs.filter(Boolean).join('&');
+    return s ? `?${s}` : '';
+  };
+  const range = [from && `from=${from}`, to && `to=${to}`] as const;
   switch (id) {
-    case 'halaqa':      return halaqa ? `/print/halaqa/${halaqa}` : null;
-    case 'student':     return student ? `/print/student/${student}` : null;
+    case 'halaqa':      return halaqa ? `/print/halaqa/${halaqa}${q(...range)}` : null;
+    case 'student':     return student ? `/print/student/${student}${q(...range)}` : null;
     case 'points':      return halaqa ? `/print/points/${halaqa}` : null;
-    case 'association': return '/print/association';
+    case 'association': return `/print/association${q(...range)}`;
     case 'ready':       return halaqa ? `/print/ready?halaqa=${halaqa}` : '/print/ready';
     case 'honour':      return halaqa ? `/print/honour?halaqa=${halaqa}` : '/print/honour';
-    case 'knights':     return halaqa ? `/print/knights?halaqa=${halaqa}` : '/print/knights';
-    case 'registration': return halaqa ? `/print/registration?halaqa=${halaqa}` : null;
-    case 'period': {
-      const q = [from && `from=${from}`, to && `to=${to}`].filter(Boolean).join('&');
-      return `/print/period${q ? `?${q}` : ''}`;
-    }
-    case 'progress': {
-      const q = [from && `from=${from}`, to && `to=${to}`].filter(Boolean).join('&');
-      return `/print/progress${q ? `?${q}` : ''}`;
-    }
+    case 'knights':     return `/print/knights${q(halaqa && `halaqa=${halaqa}`, week && `week=${week}`)}`;
+    case 'registration': return halaqa ? `/print/registration${q(`halaqa=${halaqa}`, ...range)}` : null;
+    case 'period':      return `/print/period${q(...range)}`;
+    case 'progress':    return `/print/progress${q(...range)}`;
     case 'pick-list':   return '/print/pick-list';
     case 'bookings':    return '/print/bookings';
     default:            return null;
@@ -45,8 +46,8 @@ function baseHref(id: ReportId, halaqa: string, student: string,
 /** …and with the parts the supervisor chose riding along (lib/reportParts),
     so the preview and the print are the same sheet. */
 function printHref(id: ReportId, halaqa: string, student: string, parts: string,
-                   from = '', to = ''): string | null {
-  const base = baseHref(id, halaqa, student, from, to);
+                   from = '', to = '', week = ''): string | null {
+  const base = baseHref(id, halaqa, student, from, to, week);
   if (!base || !parts) return base;
   return `${base}${base.includes('?') ? '&' : '?'}parts=${encodeURIComponent(parts)}`;
 }
@@ -87,7 +88,7 @@ function ReportsScreen() {
   /* The sheets that print sideways get a frame that is sideways too. */
   const landscape = id === 'halaqa' || id === 'registration';
   const href = printHref(id, halaqa, student, sp.get('parts') ?? sp.get('sections') ?? '',
-    sp.get('from') ?? '', sp.get('to') ?? '');
+    sp.get('from') ?? '', sp.get('to') ?? '', sp.get('week') ?? '');
 
   const subject = useMemo(() => {
     if (report.needs === 'halaqa') {

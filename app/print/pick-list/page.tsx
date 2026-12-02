@@ -9,7 +9,7 @@
 import { AutoPaged } from '@/components/print/Paged';
 import { useMemo } from 'react';
 import { Printer } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits, orderWord } from '@/components/Num';
 import { Btn } from '@/components/ui';
 import { useDB } from '@/lib/store';
@@ -70,7 +70,6 @@ export default function PickList() {
               الطلبات المعلّقة · <Num>{toArabicDigits(formatDate(new Date().toISOString()))}</Num>
             </p>
           </div>
-          <LogoJamiyah height={38} />
         </header>
 
         {total === 0 ? (

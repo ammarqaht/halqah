@@ -42,12 +42,5 @@ export function LogoFull({ height = 56, white = false, className = '' }: {
     style={{ height, width: 'auto' }} className={className} />;
 }
 
-export function LogoJamiyah({ height = 40, white = false, className = '' }: {
-  height?: number; white?: boolean; className?: string;
-}) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return null;
-  return <img src={white ? '/assets/jamiyah-cream.png' : '/assets/jamiyah.png'}
-    alt="جمعية تحفيظ القرآن الكريم بالمنطقة الشرقية — فرع غرب الدمام"
-    onError={() => setFailed(true)} style={{ height, width: 'auto' }} className={className} />;
-}
+/* شعار الجمعية حُذف من الموقع كله — «حذف شعار جمعية تحفيظ الشرقية غرب الدمام
+   من الموقع كامل» (العميل، ديسمبر ٢٠٢٦). */

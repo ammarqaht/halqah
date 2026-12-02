@@ -19,7 +19,7 @@
    ───────────────────────────────────────────────────────────────────────── */
 import { useEffect, useState, type ReactNode } from 'react';
 import { GraduationCap, ShieldCheck, Users } from 'lucide-react';
-import { LogoFull, LogoJamiyah } from '@/components/Logo';
+import { LogoFull } from '@/components/Logo';
 import { Curtain } from '@/components/Curtain';
 import { Lattice } from '@/components/Lattice';
 import { INTRO, prefersReducedMotion } from '@/lib/motion';
@@ -92,8 +92,6 @@ export function LoginFrame({ children, foot, curtain }: {
 
           <div className="relative flex items-center justify-between gap-8">
             <LogoFull height={62} white />
-            <span className="h-10 w-px bg-white/15" />
-            <LogoJamiyah height={40} white className="opacity-70" />
           </div>
 
           {/* The ayah carries this panel on its own — the mosque is already named

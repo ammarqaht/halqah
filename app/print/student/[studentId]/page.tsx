@@ -12,38 +12,45 @@ import { useDB } from '@/lib/store';
 import { followUpRows } from '@/lib/followup';
 import { scoreMax } from '@/lib/exams';
 import { EXAM_TYPE_AR, type ExamType } from '@/lib/points';
-import { TRACK_AR, STATUS_AR, TXN_KIND_AR, PLAN_KIND_AR, PLAN_KIND_ORDER } from '@/lib/types';
+import { TRACK_AR, STATUS_AR, PLAN_KIND_AR, PLAN_KIND_ORDER } from '@/lib/types';
 import { halaqaLabel, shortName  } from '@/lib/normalise';
 import { formatDate } from '@/lib/dates';
 import { useAttendance } from '@/components/useAttendance';
+import { usePages } from '@/components/usePages';
+import { PeriodLine } from '@/components/PeriodLine';
+import { useSearchParams } from 'next/navigation';
 import { useParts } from '@/lib/reportParts';
 import { cx } from '@/lib/cx';
 
-/* «خلني اقدر اختار وش اطبع» (client, 10 Oct 2026): every block below is a
-   part the supervisor switches on or off in the reports panel
-   (lib/reportParts → `student`). Nothing is cut to fit one page any more — a
-   file chosen in full runs onto a second sheet, with the table headers
-   repeated, rather than silently dropping the eighteenth exam. */
-const LEDGER_ROWS = 8;
 
 const DAY_AR: Record<string, string> = { PRESENT: 'حاضر', LATE: 'متأخر', ABSENT: 'غائب' };
 const WEEKDAY = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const weekday = (iso: string) => WEEKDAY[new Date(`${iso}T12:00:00`).getDay()];
 
+/** A page count, one decimal at most. */
+const pg = (v: number | undefined | null) =>
+  v == null ? '—' : <Num>{toArabicDigits(Number.isInteger(v) ? v : v.toFixed(1))}</Num>;
+
 function StudentReport({ params }: { params: Promise<{ studentId: string }> }) {
   const { studentId } = use(params);
   const db = useDB();
   const show = useParts('student');
-  const att = useAttendance({ student: studentId });
+  const sp = useSearchParams();
+  const from = sp.get('from') || null;
+  const to = sp.get('to') || null;
+  const inRange = (d: string) => (!from || d >= from) && (!to || d <= to);
+  const att = useAttendance({ student: studentId, from, to });
+  const pagesData = usePages({ student: studentId, from, to });
+  const pagesMe = pagesData ? (pagesData.students[studentId] ?? pagesData.total) : null;
   const me = att?.students[studentId] ?? null;
   const days = att?.days ?? [];
 
   const row = useMemo(
     () => followUpRows(db).find((r) => r.student.id === studentId) ?? null, [db, studentId]);
   const exams = useMemo(() => db.exams
-    .filter((e) => e.studentId === studentId)
+    .filter((e) => e.studentId === studentId && inRange(e.takenOn.slice(0, 10)))
     .sort((a, b) => (a.takenOn < b.takenOn ? 1 : a.takenOn > b.takenOn ? -1
-      : (a.createdAt < b.createdAt ? 1 : -1))), [db.exams, studentId]);
+      : (a.createdAt < b.createdAt ? 1 : -1))), [db.exams, studentId, from, to]);
   const questionsOf = useMemo(() => {
     const m = new Map<string, typeof db.examQuestions>();
     for (const q of db.examQuestions) m.set(q.examId, [...(m.get(q.examId) ?? []), q]);
@@ -68,7 +75,6 @@ function StudentReport({ params }: { params: Promise<{ studentId: string }> }) {
   const granted = txns.filter((t) => t.delta > 0).reduce((n, t) => n + t.delta, 0);
   const redeemed = txns.filter((t) => t.delta < 0).reduce((n, t) => n - t.delta, 0);
   const talqeen = s.track === 'TALQEEN';
-  const hasRatel = s.attendedDays !== undefined || s.hifzPages !== undefined;
 
   const TH = `${PCELL} w-[92px] bg-page/60 font-medium`;
 
@@ -76,7 +82,8 @@ function StudentReport({ params }: { params: Promise<{ studentId: string }> }) {
     <>
 
       <AutoPaged title="التقرير الشامل للطالب">
-        <PrintHead title="تقرير طالب" sub={`${s.fullName} — ${halaqa ? `حلقة ${halaqaLabel(shortName(halaqa.teacher))}` : 'بلا حلقة'}`} />
+        <PrintHead title="تقرير طالب" sub={<>{s.fullName} — {halaqa ? `حلقة ${halaqaLabel(shortName(halaqa.teacher))}` : 'بلا حلقة'}
+          {from && to && <> · <PeriodLine from={from} to={to} /></>}</>} />
 
         {show('info') && (
           <table className="keep w-full table-fixed border-collapse text-[11.5px]">
@@ -133,6 +140,61 @@ function StudentReport({ params }: { params: Promise<{ studentId: string }> }) {
             ) : (
               <p className="text-[11.5px] text-ink-500">لا توجد خطة مُصدرة.</p>
             )}
+          </>
+        )}
+
+        {/* حضوره وتسميعه — من سجلّ معلمه. «شيل كلمة أسطر» (client, 10 Oct
+            2026): the count of lines meant nothing to the reader; the errors
+            are what he asks about. */}
+        {show('attendance') && ((me && me.recorded > 0) || pagesMe) && (
+          <>
+            <PrintSec>الحضور والتسميع</PrintSec>
+            <table className="keep w-full table-fixed border-collapse text-[11.5px]">
+              <tbody>
+                {me && me.recorded > 0 && <><tr>
+                  <th className={TH}>الحضور</th>
+                  <td className={PCELL}>
+                    <Num>{toArabicDigits(me.attended)}</Num> من{' '}
+                    <Num>{toArabicDigits(me.recorded)}</Num>
+                    {me.rate !== null && <> · <Num>{toArabicDigits(me.rate)}</Num>٪</>}
+                  </td>
+                  <th className={TH}>متأخر</th>
+                  <td className={PCELL}><Num>{toArabicDigits(me.late)}</Num></td>
+                  <th className={TH}>غائب</th>
+                  <td className={PCELL}><Num>{toArabicDigits(me.absent)}</Num></td>
+                </tr>
+                <tr>
+                  <th className={TH}>أيام سمّع فيها</th>
+                  <td className={PCELL}><Num>{toArabicDigits(me.recitedDays)}</Num></td>
+                  <th className={TH}>الأخطاء</th>
+                  <td className={PCELL}><Num>{toArabicDigits(me.errors)}</Num></td>
+                  <th className={TH}>آخر حضور</th>
+                  <td className={PCELL}>
+                    {me.lastAttended ? <Num>{toArabicDigits(formatDate(me.lastAttended))}</Num> : '—'}
+                  </td>
+                </tr></>}
+                {/* «عدد اوجه الحفظ (الدرس) والمراجعة الكبرى والمراجعة الصغرى
+                    و عدد اجزاء الحفظ والمراجعة الكبرى» (client, Dec 2026). */}
+                {pagesMe && <>
+                  <tr>
+                    <th className={TH}>أوجه الحفظ (الدرس)</th>
+                    <td className={PCELL}>{pg(pagesMe.dars)}</td>
+                    <th className={TH}>المراجعة الصغرى</th>
+                    <td className={PCELL}>{pg(pagesMe.sughra)}</td>
+                    <th className={TH}>المراجعة الكبرى</th>
+                    <td className={PCELL}>{pg(pagesMe.kubra)}</td>
+                  </tr>
+                  <tr>
+                    <th className={TH}>أجزاء الحفظ</th>
+                    <td className={PCELL}>{pg(pagesMe.darsAjza)}</td>
+                    <th className={TH}>أجزاء المراجعة الكبرى</th>
+                    <td className={PCELL}>{pg(pagesMe.kubraAjza)}</td>
+                    <th className={TH} />
+                    <td className={PCELL} />
+                  </tr>
+                </>}
+              </tbody>
+            </table>
           </>
         )}
 
@@ -246,71 +308,6 @@ function StudentReport({ params }: { params: Promise<{ studentId: string }> }) {
           </>
         )}
 
-        {!talqeen && show('ledger') && txns.length > 0 && (
-          <>
-            {!show('points') && <PrintSec>النقاط</PrintSec>}
-            <table className="mt-2 w-full table-fixed border-collapse text-[10.5px]">
-              <colgroup><col className="w-[80px]" /><col className="w-[80px]" /><col /><col className="w-[64px]" /></colgroup>
-              <thead>
-                <tr className="bg-page/60 text-[10px] text-ink-700">
-                  {['التاريخ', 'الحركة', 'السبب', 'المقدار'].map((h) => (
-                    <th key={h} className={PCELL_TIGHT}>{h}</th>))}
-                </tr>
-              </thead>
-              <tbody>
-                {txns.slice(0, LEDGER_ROWS).map((t) => (
-                  <tr key={t.id}>
-                    <td className={PCELL_TIGHT}><Num>{toArabicDigits(formatDate(t.createdAt))}</Num></td>
-                    <td className={PCELL_TIGHT}>{TXN_KIND_AR[t.kind]}</td>
-                    <td className={`${PCELL_TIGHT} text-start`}>{t.reason}</td>
-                    <td className={PCELL_TIGHT}>
-                      {/* The sign INSIDE the isolate, or RTL flips «−٢٢٠» into «٢٢٠−». */}
-                      <Num className={t.delta >= 0 ? 'text-ok-700' : 'text-risk-700'}>
-                        {`${t.delta >= 0 ? '+' : '−'}${toArabicDigits(Math.abs(t.delta))}`}
-                      </Num>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-
-        {/* حضوره وتسميعه — من سجلّ معلمه. «شيل كلمة أسطر» (client, 10 Oct
-            2026): the count of lines meant nothing to the reader; the errors
-            are what he asks about. */}
-        {show('attendance') && me && me.recorded > 0 && (
-          <>
-            <PrintSec>الحضور والتسميع</PrintSec>
-            <table className="keep w-full table-fixed border-collapse text-[11.5px]">
-              <tbody>
-                <tr>
-                  <th className={TH}>الحضور</th>
-                  <td className={PCELL}>
-                    <Num>{toArabicDigits(me.attended)}</Num> من{' '}
-                    <Num>{toArabicDigits(me.recorded)}</Num>
-                    {me.rate !== null && <> · <Num>{toArabicDigits(me.rate)}</Num>٪</>}
-                  </td>
-                  <th className={TH}>متأخر</th>
-                  <td className={PCELL}><Num>{toArabicDigits(me.late)}</Num></td>
-                  <th className={TH}>غائب</th>
-                  <td className={PCELL}><Num>{toArabicDigits(me.absent)}</Num></td>
-                </tr>
-                <tr>
-                  <th className={TH}>أيام سمّع فيها</th>
-                  <td className={PCELL}><Num>{toArabicDigits(me.recitedDays)}</Num></td>
-                  <th className={TH}>الأخطاء</th>
-                  <td className={PCELL}><Num>{toArabicDigits(me.errors)}</Num></td>
-                  <th className={TH}>آخر حضور</th>
-                  <td className={PCELL}>
-                    {me.lastAttended ? <Num>{toArabicDigits(formatDate(me.lastAttended))}</Num> : '—'}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </>
-        )}
-
         {/* «تفصيل بحضوره وش الأيام الي حضرها ووش سمع فيها» — every afternoon
             his teacher recorded, newest first: the day, his status and ثوب,
             and each of the three lines with its passage and its errors. */}
@@ -370,24 +367,6 @@ function StudentReport({ params }: { params: Promise<{ studentId: string }> }) {
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </>
-        )}
-
-        {show('ratel') && hasRatel && (
-          <>
-            <PrintSec>آخر لقطة أسبوعية</PrintSec>
-            <table className="keep w-full table-fixed border-collapse text-[11.5px]">
-              <tbody>
-                <tr>
-                  <th className={TH}>أيام الحضور</th>
-                  <td className={PCELL}>{s.attendedDays === undefined ? '—' : <Num>{toArabicDigits(s.attendedDays)}</Num>}</td>
-                  <th className={TH}>أوجه الحفظ</th>
-                  <td className={PCELL}>{s.hifzPages !== undefined ? <Num>{toArabicDigits(s.hifzPages)}</Num> : '—'}</td>
-                  <th className={TH}>أوجه المراجعة</th>
-                  <td className={PCELL}>{s.reviewPages !== undefined ? <Num>{toArabicDigits(s.reviewPages)}</Num> : '—'}</td>
-                </tr>
               </tbody>
             </table>
           </>

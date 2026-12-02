@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { readSession } from '@/lib/auth';
+import { bumpRev } from '@/lib/rev';
 import { issueMissingTeachers, resetTeacherPassword, type IssuedTeacher } from '@/lib/credentials';
 
 /* حسابات المعلمين — the supervisor's half of §٦.
@@ -101,6 +102,54 @@ export async function POST(req: Request) {
         },
       });
       return NextResponse.json({ ok: true, active: !t.active });
+    }
+
+    /* إسناد المعلم — «عند اضافة حلقة جديدة يجب وجود خانة ل اسنادها لمعلم مسجل
+       في النظام · امكانية تغيير المعلم المسند الى الحلقة الى حلقة اخرى ·
+       امكانية حذف المعلم من الحلقة وتكون الحلقة بلا معلم» (client, Dec 2026).
+       One teacher, one halaqa (`teacher_id` is unique). Assigning him to a
+       halaqa frees the one he had; a teacher already on the target is freed
+       too. `halaqaId: null` takes him off his halaqa and leaves it without a
+       teacher, which the home page then flags. The halaqa's display name
+       follows the teacher it now has. */
+    if (action === 'ASSIGN') {
+      const teacherId = body.teacherId ? String(body.teacherId) : null;
+      const halaqaId = body.halaqaId ? String(body.halaqaId) : null;
+      const out = await db.$transaction(async (tx) => {
+        if (teacherId && halaqaId) {
+          const [t, h] = await Promise.all([
+            tx.teacher.findUnique({ where: { id: teacherId } }),
+            tx.halaqa.findUnique({ where: { id: halaqaId } }),
+          ]);
+          if (!t || !h) throw new Error('NOT_FOUND');
+          await tx.halaqa.updateMany({ where: { teacherId }, data: { teacherId: null } });
+          const derived = `تحفيظ ${h.teacher} (${h.timeSlot})`;
+          await tx.halaqa.update({ where: { id: halaqaId }, data: {
+            teacherId, teacher: t.fullName,
+            ...(h.name === derived ? { name: `تحفيظ ${t.fullName} (${h.timeSlot})` } : {}),
+          } });
+          return { teacherId, halaqaId };
+        }
+        if (teacherId && !halaqaId) {
+          await tx.halaqa.updateMany({ where: { teacherId }, data: { teacherId: null } });
+          return { teacherId, halaqaId: null };
+        }
+        if (!teacherId && halaqaId) {
+          await tx.halaqa.update({ where: { id: halaqaId }, data: { teacherId: null } });
+          return { teacherId: null, halaqaId };
+        }
+        throw new Error('BAD');
+      }).catch((e: unknown) => {
+        const m = e instanceof Error ? e.message : '';
+        if (m === 'NOT_FOUND' || m === 'BAD') return m;
+        throw e;
+      });
+      if (out === 'NOT_FOUND') return NextResponse.json({ error: 'لم يُعثر على المعلم أو الحلقة.' }, { status: 404 });
+      if (out === 'BAD') return NextResponse.json({ error: 'اختر المعلم أو الحلقة.' }, { status: 400 });
+      await db.auditLog.create({ data: { actorId: s.sub, action: 'ASSIGN_TEACHER', entity: 'halaqa',
+        entityId: out.halaqaId ?? undefined, after: out as object } });
+      await bumpRev(db);
+      return NextResponse.json({ ok: true, ...out });
     }
 
     return NextResponse.json({ error: 'إجراء غير معروف.' }, { status: 400 });

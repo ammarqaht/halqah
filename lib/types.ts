@@ -21,6 +21,9 @@ export type Halaqa = {
       Nothing here is ever pushed onto a roster that already exists. */
   track?: Track | null;
   notes?: string;
+  /** The teacher ACCOUNT bound to it — read from the server, written only by
+      /api/admin/teachers (ASSIGN). The save never sends it back. */
+  teacherId?: string | null;
 };
 
 export type Student = {

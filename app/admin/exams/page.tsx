@@ -13,7 +13,7 @@ import { Fragment, Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import {
-  ClipboardCheck, Plus, Search, Coins, AlertTriangle, Inbox, ChevronLeft, StickyNote, Trash2, Pencil,
+  ClipboardCheck, Plus, Search, Coins, AlertTriangle, Inbox, ChevronLeft, StickyNote, Trash2, Pencil, EyeOff,
 } from 'lucide-react';
 import { TopBar } from '@/components/TopBar';
 import { Sheet } from '@/components/Sheet';
@@ -23,6 +23,8 @@ import { Tooltip } from '@/components/Tooltip';
 import { Num, pointWord, plural, studentWord } from '@/components/Num';
 import { usePanel } from '@/components/PanelState';
 import { store, useDB } from '@/lib/store';
+
+const UNPAID_HIDDEN_KEY = 'halqah.exams.unpaidHidden.v1';
 import { EXAM_TYPE_AR, EXAM_TYPE_TONE, type ExamType } from '@/lib/points';
 import { scoreMax, SCORE_DEDUCTIONS } from '@/lib/exams';
 import type { Exam } from '@/lib/types';
@@ -151,6 +153,20 @@ function ExamsScreen() {
       .sort((a, b) => newestFirst(a.latest, b.latest));
   }, [matching]);
 
+  /* Which unpaid exams the supervisor has already been told about and hid. */
+  const [unpaidHidden, setUnpaidHidden] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(UNPAID_HIDDEN_KEY) ?? '[]');
+      if (Array.isArray(v)) setUnpaidHidden(new Set(v.map(String)));
+    } catch { /* private mode */ }
+  }, []);
+  const hideUnpaid = (ids: string[]) => {
+    const next = new Set(ids);
+    setUnpaidHidden(next);
+    try { localStorage.setItem(UNPAID_HIDDEN_KEY, JSON.stringify([...next])); } catch { /* private mode */ }
+  };
+
   const totals = useMemo(() => {
     const byType = new Map<string, number>();
     for (const e of db.exams) byType.set(e.type, (byType.get(e.type) ?? 0) + 1);
@@ -203,7 +219,9 @@ function ExamsScreen() {
         </div>
 
         {/* «اجتاز ولم تُصرف نقاطه» — actionable, so it says what to do about it */}
-        {totals.unpaid.length > 0 && (
+        {/* «امكانية اخفاء اشعار لم تُصرف نقاط…» (client, Dec 2026). Hidden for
+            the exams it named when hidden; a new unpaid exam brings it back. */}
+        {totals.unpaid.some((e) => !unpaidHidden.has(e.id)) && (
           <div className="rise mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-warn-200 bg-warn-100 px-4 py-3">
             <AlertTriangle size={18} className="shrink-0 text-warn-700" />
             <p className="min-w-0 flex-1 text-base2 text-warn-700">
@@ -213,6 +231,10 @@ function ExamsScreen() {
             <Btn size="sm" icon={Coins}
               onClick={() => totals.unpaid.forEach((e) => store.saveExam({ ...e, pointsPaid: true }))}>
               صرفها كلّها
+            </Btn>
+            <Btn size="sm" variant="ghost" icon={EyeOff} title="إخفاء التنبيه"
+              onClick={() => hideUnpaid(totals.unpaid.map((e) => e.id))}>
+              إخفاء
             </Btn>
           </div>
         )}

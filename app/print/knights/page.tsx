@@ -19,7 +19,7 @@ import { AutoPaged } from '@/components/print/Paged';
 import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Check, Shirt } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits } from '@/components/Num';
 import { useDB } from '@/lib/store';
 import { shortName } from '@/lib/normalise';
@@ -37,20 +37,24 @@ function KnightsSheet() {
   const db = useDB();
   const sp = useSearchParams();
   const halaqaId = sp.get('halaqa');
+  const week = sp.get('week') ?? '';
   const halaqa = halaqaId ? db.halaqat.find((h) => h.id === halaqaId) ?? null : null;
 
   const [d, setD] = useState<Payload | null>(null);
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    fetch(`/api/admin/knights${halaqaId ? `?halaqa=${halaqaId}` : ''}`)
+    const q = new URLSearchParams();
+    if (halaqaId) q.set('halaqa', halaqaId);
+    if (week) q.set('to', week);
+    fetch(`/api/admin/knights${q.size ? `?${q}` : ''}`)
       .then(async (r) => {
         const j = await r.json().catch(() => ({}));
         if (!r.ok) { setErr(j.error ?? 'تعذّر تحميل الكشف.'); return; }
         setD(j);
       })
       .catch(() => setErr('تعذّر الاتصال.'));
-  }, [halaqaId]);
+  }, [halaqaId, week]);
 
   const rows = d?.rows ?? [];
   /* Across the mosque the halaqa is worth naming beside each boy; inside one
@@ -77,7 +81,6 @@ function KnightsSheet() {
               )}
             </p>
           </div>
-          <LogoJamiyah height={44} />
         </header>
 
         <p className="mb-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-cap text-brand-900">

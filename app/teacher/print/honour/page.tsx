@@ -8,7 +8,7 @@
    carry a shape as well as a colour because it will be photocopied. */
 import { AutoPaged } from '@/components/print/Paged';
 import { AlertTriangle } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Empty } from '@/components/ui';
 import { Num, toArabicDigits } from '@/components/Num';
 import { PrintFoot } from '@/components/PrintHead';
@@ -40,7 +40,6 @@ export default function HonourSheet() {
             <h1 className="font-display text-d2 text-ink-900">لوحة شرف الحلقة</h1>
             <p className="mt-1 text-sm2 text-ink-600">أعلى خمسة في النقاط</p>
           </div>
-          <LogoJamiyah height={44} />
         </header>
 
         {loading ? (

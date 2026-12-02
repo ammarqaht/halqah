@@ -258,6 +258,10 @@
 .pd-table td{padding:1.3mm 1.4mm;text-align:center;border-top:.2mm solid var(--pd-line);color:var(--pd-ink);
   overflow:hidden;text-overflow:ellipsis}
 .pd-table td.s{text-align:start}
+/* «ظهور جميع الطلاب في صفحة وحدة» — a roster that should not break. */
+.pd-dense .pd-table td{padding:.75mm 1.2mm;font-size:7.6pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-dense .pd-table th{padding:1.1mm 1.2mm}
+.pd-dense .pd-table td.s{white-space:normal}
 .pd-table tbody tr:nth-child(even) td{background:var(--pd-tint)}
 .pd-table tr.ok td{background:var(--pd-ok)}
 .pd-pos{color:var(--pd-pos);font-weight:700}.pd-neg{color:var(--pd-risk);font-weight:700}.pd-mut{color:var(--pd-mut)}

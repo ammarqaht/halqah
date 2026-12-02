@@ -19,6 +19,7 @@
 import { AutoPaged } from '@/components/print/Paged';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { PeriodLine } from '@/components/PeriodLine';
 import { PrintHead, PrintFoot, PrintSec, PCELL } from '@/components/PrintHead';
 import { Num, toArabicDigits } from '@/components/Num';
 import { halaqaLabel, shortName } from '@/lib/normalise';
@@ -67,13 +68,8 @@ function ProgressSheet() {
 
   return (
     <>
-      <AutoPaged title="تقدّم الحلقات">
-        <PrintHead title="تقدّم الحلقات"
-          sub={<span>
-            من <Num>{toArabicDigits(formatDate(from))}</Num> إلى <Num>{toArabicDigits(formatDate(to))}</Num>
-            {d && <> · <Num>{toArabicDigits(d.days)}</Num> يوم حلقة سُجِّل</>}
-            {' '}· من تسجيل المعلمين
-          </span>} />
+      <AutoPaged title="التقرير المختصر">
+        <PrintHead title="التقرير المختصر" sub={<PeriodLine from={from} to={to} />} />
 
         {err ? (
           <p className="mt-8 text-center text-base2 text-risk-700">{err}</p>

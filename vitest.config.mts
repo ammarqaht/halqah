@@ -9,4 +9,8 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('.', import.meta.url)) },
   },
+  /* tsconfig says `"jsx": "preserve"` (Next compiles JSX itself). Tests that
+     render a component (components/*.test.tsx, via react-dom/server) need it
+     compiled here, with React 19's automatic runtime. */
+  oxc: { jsx: { runtime: 'automatic' } },
 });

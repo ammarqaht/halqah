@@ -8,7 +8,7 @@
 import { AutoPaged } from '@/components/print/Paged';
 import { useMemo } from 'react';
 import { Printer } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits, plural } from '@/components/Num';
 import { Btn } from '@/components/ui';
 import { useDB } from '@/lib/store';
@@ -59,7 +59,6 @@ export default function BookingSheet() {
               <Num>{toArabicDigits(formatDate(today))}</Num>
             </p>
           </div>
-          <LogoJamiyah height={38} />
         </header>
 
         {total === 0 ? (

@@ -15,7 +15,8 @@
    points come from the store. */
 import { Suspense, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { LogoFull, LogoJamiyah } from '@/components/Logo';
+import { PeriodLine, daysBetween } from '@/components/PeriodLine';
+import { LogoFull } from '@/components/Logo';
 import { Num, toArabicDigits } from '@/components/Num';
 import { useDB } from '@/lib/store';
 import { EXAM_TYPE_AR, type ExamType } from '@/lib/points';
@@ -120,13 +121,14 @@ function PeriodReport() {
         <LogoFull height={92} />
       </div>
       <p className="mt-[30mm] text-[10pt] font-bold text-[var(--pd-gold-l)]">تقرير الإدارة</p>
-      <h1 className="mt-[3mm] font-display text-[40pt] font-bold leading-[1.15]">تقرير الفترة</h1>
+      <h1 className="mt-[3mm] font-display text-[40pt] font-bold leading-[1.15]">التقرير التفصيلي</h1>
       <p className="mt-[6mm] font-display text-[19pt] font-bold text-[var(--pd-gold-l)]"><Num>{span}</Num></p>
       <p className="mt-[5mm] max-w-[140mm] text-[10.5pt] text-white/80">
         الحضور والتسميع والاختبارات والنقاط — لمجموع الحلقات، ثم لكل حلقة على حدة.
       </p>
-      <div className="mt-[18mm] grid w-[170mm] grid-cols-4 border-y border-white/15">
+      <div className="mt-[18mm] grid w-[180mm] grid-cols-5 border-y border-white/15">
         {([
+          [from && to ? n(daysBetween(from, to)) : '—', 'أيام الفترة'],
           [n(halaqat.length), 'حلقات'],
           [n(boysCount), 'طالبًا'],
           [pc(total && total.recorded ? total.rate : null), 'نسبة الحضور'],
@@ -141,7 +143,6 @@ function PeriodReport() {
       <div className="mt-auto mb-[16mm] flex flex-col items-center gap-[3mm]">
         <div className="rounded-[2.5mm] border border-[color:var(--pd-gold)] px-[9mm] py-[3.5mm]">
           <p className="text-[8pt] font-bold text-[var(--pd-gold-l)]">حلقات جامع محمد العبدالكريم — حي أُحد</p>
-          <div className="mt-[2mm] flex justify-center"><LogoJamiyah height={30} white /></div>
         </div>
         <p className="text-[7.5pt] text-white/55">طُبع في <Num>{longDate(new Date().toISOString().slice(0, 10))}</Num></p>
       </div>
@@ -156,12 +157,7 @@ function PeriodReport() {
     blocks.push({
       key: 'ov-head', section: S0,
       node: <SecHead kicker={S0} title="الفترة في أرقام"
-        lead={<>
-          {total && total.recorded > 0
-            ? <>سجّل المعلمون {n(total.recorded)} حضورًا في الفترة، حضر منها الطلاب {pc(total.rate)}، وسمّعوا في {pc(recitedRate)} من أيام حضورهم. </>
-            : <>لم يُسجَّل حضور في هذه الفترة بعد. </>}
-          {exams.length > 0 && <>وأُجري {n(exams.length)} اختبارًا اجتاز منها {n(passed)}.</>}
-        </>} />,
+        lead={from && to ? <PeriodLine from={from} to={to} /> : undefined} />,
     });
   }
 
@@ -172,8 +168,7 @@ function PeriodReport() {
         <Kpis>
           <Kpi tone="teal" value={pc(total && total.recorded ? total.rate : null)} label="نسبة الحضور"
             note={total ? <>{n(total.attended)} من {n(total.recorded)} تسجيلًا</> : undefined} />
-          <Kpi tone="deep" value={pc(recitedRate)} label="أيام التسميع"
-            note={total ? <>{n(total.lines)} سطرًا · {n(total.errors)} خطأ</> : undefined} />
+          <Kpi tone="deep" value={pc(recitedRate)} label="أيام التسميع" />
           <Kpi tone="gold" value={n(passed)} of={toArabicDigits(exams.length)} label="اختبارات مجتازة"
             note="من كل ما أُجري في الفترة" />
           <Kpi tone="sand" value={n(granted)} label="نقاط مُنحت"
@@ -243,8 +238,7 @@ function PeriodReport() {
           <Kpis>
             <Kpi tone="teal" value={pc(attR)} label="الحضور"
               note={<>{n(x.sum.attended)} من {n(x.sum.recorded)} · تأخر {n(x.sum.late)}</>} />
-            <Kpi tone="deep" value={pc(recR)} label="التسميع"
-              note={<>{n(x.sum.lines)} سطرًا · {n(x.sum.errors)} خطأ</>} />
+            <Kpi tone="deep" value={pc(recR)} label="التسميع" />
             <Kpi tone="gold" value={n(x.passed)} of={toArabicDigits(x.exams.length)} label="اختبارات مجتازة" />
             <Kpi tone="sand" value={n(x.points)} label="نقاط مُنحت" note="لطلاب الحلقة في الفترة" />
           </Kpis>
@@ -317,7 +311,7 @@ function PeriodReport() {
   }
 
   return (
-    <PagedDoc title="تقرير الفترة" cover={cover} blocks={blocks}
+    <PagedDoc title="التقرير التفصيلي" cover={cover} blocks={blocks}
       deps={[att, exams, txns, halaqat, sp.toString()]} />
   );
 }

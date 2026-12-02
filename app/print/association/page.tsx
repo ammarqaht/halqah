@@ -21,12 +21,16 @@ import { Num, toArabicDigits } from '@/components/Num';
 import { Btn } from '@/components/ui';
 import { useDB } from '@/lib/store';
 import { derive } from '@/lib/derive';
-import { followUpRows } from '@/lib/followup';
-import { EXAM_TYPE_AR, type ExamType } from '@/lib/points';
-import { halaqaLabel, shortName } from '@/lib/normalise';
-import { formatDate } from '@/lib/dates';
+import { halaqaLabel } from '@/lib/normalise';
+import { nationalityBand, STAGES, TRACK_AR } from '@/lib/types';
+import { usePages, type PageCounts } from '@/components/usePages';
+import { PeriodLine } from '@/components/PeriodLine';
 
-const EXAM_ORDER: ExamType[] = ['BADGE_GOLDEN', 'BADGE_DIAMOND', 'ASSOCIATION', 'TAJWEED', 'MOCK'];
+/** A page or juz count, one decimal at most. */
+const pg = (v: number | undefined | null) =>
+  v == null ? '—' : <Num>{toArabicDigits(Number.isInteger(v) ? v : v.toFixed(1))}</Num>;
+const PAGES_PER_JUZ = 20;
+const j = (pages: number) => Math.round((pages / PAGES_PER_JUZ) * 10) / 10;
 
 function CountsTable({ data, totalLabel = 'المجموع' }:
   { data: Record<string, number>; totalLabel?: string }) {
@@ -65,31 +69,41 @@ function AssociationSheet() {
   const show = useParts('association');
 
   const d = useMemo(() => derive(db), [db]);
-  const readyByHalaqa = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of followUpRows(db)) {
-      if (r.student.status !== 'ACTIVE' || !r.ready.ready || !r.student.halaqaId) continue;
-      m.set(r.student.halaqaId, (m.get(r.student.halaqaId) ?? 0) + 1);
-    }
-    return m;
-  }, [db]);
+  const pages = usePages({ from, to });
 
-  const examCounts = useMemo(() => {
-    const m = new Map<string, { total: number; passed: number }>();
-    /* «المنقطعون ما نريد أنهم يظهرون في أي من التقارير» (client, 22 Oct
-       2026) — nor their exams in its tallies. */
+  /* «خانة حصيلة الاختبارات فقط اختبار الجمعية خلال الفترة المختارة وحذف
+     الاختبارات الاخرى» (client, Dec 2026). */
+  const assoc = useMemo(() => {
     const active = new Set(db.students.filter((s) => s.status === 'ACTIVE').map((s) => s.id));
+    let total = 0, passed = 0;
     for (const e of db.exams) {
-      if (!active.has(e.studentId)) continue;
+      if (e.type !== 'ASSOCIATION' || !active.has(e.studentId)) continue;
       if (from && e.takenOn < from) continue;
       if (to && e.takenOn > to) continue;
-      const c = m.get(e.type) ?? { total: 0, passed: 0 };
-      c.total++;
-      if (e.passed === true) c.passed++;
-      m.set(e.type, c);
+      total++;
+      if (e.passed === true) passed++;
     }
-    return m;
+    return { total, passed };
   }, [db.exams, db.students, from, to]);
+
+  /* Per halaqa: nationality, stage, and what was memorised and reviewed. */
+  const perHalaqa = useMemo(() => {
+    const active = db.students.filter((s) => s.status === 'ACTIVE');
+    return d.byHalaqa.map((h) => {
+      const list = active.filter((s) => s.halaqaId === h.id);
+      const stage = (k: string) => list.filter((s) => s.stage === k).length;
+      const saudi = list.filter((s) => nationalityBand(s.nationality) === 'سعودي').length;
+      const p = list.reduce<PageCounts>((t, s) => {
+        const x = pages?.students[s.id];
+        return x ? { ...t, dars: t.dars + x.dars, sughra: t.sughra + x.sughra, kubra: t.kubra + x.kubra } : t;
+      }, { dars: 0, sughra: 0, kubra: 0, darsAjza: 0, kubraAjza: 0 });
+      return { h, n: list.length, saudi, other: list.length - saudi,
+        stages: STAGES.map(stage), hifz: p.dars, review: p.sughra + p.kubra };
+    });
+  }, [db.students, d.byHalaqa, pages]);
+
+  /* «تلقين و تحفيظ (يندرج تحتها الفضي والذهبي) والمجموع». */
+  const tr = (t: 'TALQEEN' | 'SILVER' | 'GOLDEN') => d.tracks[TRACK_AR[t]] ?? 0;
 
   const teachers = new Set(db.halaqat.map((h) => h.teacher)).size;
 
@@ -107,18 +121,15 @@ function AssociationSheet() {
       <div className="no-print mx-auto mb-4 flex w-[794px] max-w-full items-center justify-between gap-4 px-2">
         <p className="text-panel text-ink-600">
           {period
-            ? 'نسخة الفترة — حصيلة الاختبارات محصورة بالتاريخين، وأرقام القيد بحالتها اليوم.'
-            : 'النسخة التراكمية — أضف فترة من شاشة التقارير إن أردت شهرًا أو فصلًا بعينه.'}
+            ? 'الاختبارات والأوجه محصورة بالفترة، وأعداد الطلاب بحالتها اليوم.'
+            : 'اختر فترة من شاشة التقارير لتحصر الاختبارات والأوجه بها.'}
         </p>
         <Btn variant="primary" icon={Printer} onClick={() => window.print()}>طباعة</Btn>
       </div>
 
       <AutoPaged title="إحصاءات الجمعية" toolbar={false}>
         <PrintHead assoc title="إحصاءات الحلقات"
-          sub={period
-            ? <>الفترة {from && <>من <Num>{toArabicDigits(formatDate(from))}</Num></>}{' '}
-                {to && <>إلى <Num>{toArabicDigits(formatDate(to))}</Num></>}</>
-            : 'تراكمي منذ بداية التشغيل'} />
+          sub={from && to ? <PeriodLine from={from} to={to} /> : undefined} />
 
         {d.isEmpty ? (
           <p className="py-12 text-center text-lg2 text-ink-500">القاعدة فارغة — لا شيء يُحصى بعد.</p>
@@ -135,7 +146,29 @@ function AssociationSheet() {
 
             {show('tracks') && <>
               <PrintSec assoc>المسارات</PrintSec>
-              <CountsTable data={d.tracks} />
+              <table className="keep w-full border-collapse text-[11px]">
+                <thead>
+                  <tr className="bg-page/60 text-[10px] text-ink-700">
+                    <th className={PCELL} rowSpan={2}>تلقين</th>
+                    <th className={PCELL} colSpan={3}>تحفيظ</th>
+                    <th className={PCELL} rowSpan={2}>المجموع</th>
+                  </tr>
+                  <tr className="bg-page/60 text-[10px] text-ink-700">
+                    <th className={PCELL}>فضي</th>
+                    <th className={PCELL}>ذهبي</th>
+                    <th className={PCELL}>مجموع التحفيظ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className={PCELL}><Num>{toArabicDigits(tr('TALQEEN'))}</Num></td>
+                    <td className={PCELL}><Num>{toArabicDigits(tr('SILVER'))}</Num></td>
+                    <td className={PCELL}><Num>{toArabicDigits(tr('GOLDEN'))}</Num></td>
+                    <td className={`${PCELL} font-medium`}><Num>{toArabicDigits(tr('SILVER') + tr('GOLDEN'))}</Num></td>
+                    <td className={`${PCELL} font-bold`}><Num>{toArabicDigits(tr('TALQEEN') + tr('SILVER') + tr('GOLDEN'))}</Num></td>
+                  </tr>
+                </tbody>
+              </table>
             </>}
 
             {show('stages') && <>
@@ -149,30 +182,40 @@ function AssociationSheet() {
             </>}
 
             {show('exams') && <>
-            <PrintSec assoc>حصيلة الاختبارات{period ? ' — خلال الفترة' : ''}</PrintSec>
+            <PrintSec assoc>اختبار الجمعية{period ? ' — خلال الفترة' : ''}</PrintSec>
             <table className="keep w-full border-collapse text-[11px]">
               <thead>
                 <tr className="bg-page/60 text-[10px] text-ink-700">
-                  <th className={PCELL}>النوع</th>
-                  {EXAM_ORDER.map((t) => <th key={t} className={PCELL}>{EXAM_TYPE_AR[t]}</th>)}
+                  {['أُجري', 'اجتازوا', 'لم يجتازوا'].map((h) => <th key={h} className={PCELL}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <th className={`${PCELL} bg-page/60 font-medium`}>أُجري</th>
-                  {EXAM_ORDER.map((t) => (
-                    <td key={t} className={PCELL}>
-                      <Num>{toArabicDigits(examCounts.get(t)?.total ?? 0)}</Num>
-                    </td>
-                  ))}
+                  <td className={PCELL}><Num>{toArabicDigits(assoc.total)}</Num></td>
+                  <td className={PCELL}><Num>{toArabicDigits(assoc.passed)}</Num></td>
+                  <td className={PCELL}><Num>{toArabicDigits(assoc.total - assoc.passed)}</Num></td>
                 </tr>
+              </tbody>
+            </table>
+            </>}
+
+            {/* «اضافة عدد اوجه الحفظ (الدرس) والمراجعة الكبرى و اجزاء الحفظ
+                (الدرس) والمراجعة الكبرى» — from the teachers' register. */}
+            {show('pages') && <>
+            <PrintSec assoc>الحفظ والمراجعة{period ? ' — خلال الفترة' : ''}</PrintSec>
+            <table className="keep w-full border-collapse text-[11px]">
+              <thead>
+                <tr className="bg-page/60 text-[10px] text-ink-700">
+                  {['أوجه الحفظ (الدرس)', 'أوجه المراجعة الكبرى', 'أجزاء الحفظ', 'أجزاء المراجعة الكبرى']
+                    .map((h) => <th key={h} className={PCELL}>{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
                 <tr>
-                  <th className={`${PCELL} bg-page/60 font-medium`}>اجتازوا</th>
-                  {EXAM_ORDER.map((t) => (
-                    <td key={t} className={PCELL}>
-                      <Num>{toArabicDigits(examCounts.get(t)?.passed ?? 0)}</Num>
-                    </td>
-                  ))}
+                  <td className={PCELL}>{pg(pages?.total.dars)}</td>
+                  <td className={PCELL}>{pg(pages?.total.kubra)}</td>
+                  <td className={PCELL}>{pg(pages?.total.darsAjza)}</td>
+                  <td className={PCELL}>{pg(pages?.total.kubraAjza)}</td>
                 </tr>
               </tbody>
             </table>
@@ -180,24 +223,29 @@ function AssociationSheet() {
 
             {show('halaqat') && <>
             <PrintSec assoc>الحلقات</PrintSec>
-            <table className="w-full border-collapse text-[11px]">
+            <table className="w-full table-fixed border-collapse text-[9.5px]">
+              <colgroup><col className="w-[24%]" /></colgroup>
               <thead>
-                <tr className="bg-page/60 text-[10px] text-ink-700">
-                  {/* «الوقت» said «العصر» beside a name that already ended in
-                      «(العصر)» — the same fact twice. */}
-                  {['الحلقة', 'الطلاب', 'جاهزون لاختبار الجمعية الآن'].map((h) => (
-                    <th key={h} className={PCELL}>{h}</th>))}
+                <tr className="bg-page/60 text-[9px] text-ink-700">
+                  {['الحلقة', 'الطلاب', 'سعودي', 'غير سعودي', ...STAGES,
+                    'أوجه الحفظ', 'أوجه المراجعة', 'أجزاء الحفظ', 'أجزاء المراجعة'].map((h) => (
+                    <th key={h} className={`${PCELL} px-1`}>{h}</th>))}
                 </tr>
               </thead>
               <tbody>
-                {d.byHalaqa.map((h) => (
-                  <tr key={h.id} className="keep">
+                {perHalaqa.map((x) => (
+                  <tr key={x.h.id} className="keep">
                     {/* The name as it is registered, which is what the association's
-                        own paperwork carries — a shortened teacher name does not
-                        match anything they hold. */}
-                    <td className={`${PCELL} text-start`}>{halaqaLabel(h.name || h.teacher)}</td>
-                    <td className={PCELL}><Num>{toArabicDigits(h.n)}</Num></td>
-                    <td className={PCELL}><Num>{toArabicDigits(readyByHalaqa.get(h.id) ?? 0)}</Num></td>
+                        own paperwork carries. */}
+                    <td className={`${PCELL} px-1 text-start`}>{halaqaLabel(x.h.name || x.h.teacher)}</td>
+                    <td className={PCELL}><Num>{toArabicDigits(x.n)}</Num></td>
+                    <td className={PCELL}><Num>{toArabicDigits(x.saudi)}</Num></td>
+                    <td className={PCELL}><Num>{toArabicDigits(x.other)}</Num></td>
+                    {x.stages.map((v, i) => <td key={i} className={PCELL}><Num>{toArabicDigits(v)}</Num></td>)}
+                    <td className={PCELL}>{pages ? pg(Math.round(x.hifz * 10) / 10) : '—'}</td>
+                    <td className={PCELL}>{pages ? pg(Math.round(x.review * 10) / 10) : '—'}</td>
+                    <td className={PCELL}>{pages ? pg(j(x.hifz)) : '—'}</td>
+                    <td className={PCELL}>{pages ? pg(j(x.review)) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -206,9 +254,7 @@ function AssociationSheet() {
           </>
         )}
 
-        <PrintFoot>
-          «جاهز»: أتمّ الجزء واجتاز الوسام الماسي عليه، ولم تختبره الجمعية على هذا الجزء بعد.
-        </PrintFoot>
+        <PrintFoot />
       </AutoPaged>
     </>
   );

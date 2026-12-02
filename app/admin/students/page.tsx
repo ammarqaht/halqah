@@ -22,6 +22,7 @@ import { foldArabic, shortName } from '@/lib/normalise';
 import { cx } from '@/lib/cx';
 import { StudentProfile } from '@/components/StudentProfile';
 import { JoinRequests } from '@/components/JoinRequests';
+import { TransferStudents } from '@/components/TransferStudents';
 
 const TRACK_TONE = { GOLDEN: 'warn', SILVER: 'ink', TALQEEN: 'info' } as const;
 
@@ -143,6 +144,19 @@ function StudentsScreen() {
           panelOpen={panelOpen} onOpenPanel={() => setPanelOpen(true)} />
         <div className="mx-auto max-w-column px-6 py-8 pb-16" data-tour="join-requests">
           <JoinRequests />
+        </div>
+      </>
+    );
+  }
+
+  /* نقل الطلاب بين الحلقات — اسم كل طالب وبجانبه الحلقات، ثم «حفظ». */
+  if (sp.get('list') === 'transfer') {
+    return (
+      <>
+        <TopBar title="الطلاب والحلقات" crumbs={['نقل الطلاب']}
+          panelOpen={panelOpen} onOpenPanel={() => setPanelOpen(true)} />
+        <div className="mx-auto max-w-column px-6 py-8 pb-16">
+          <TransferStudents />
         </div>
       </>
     );

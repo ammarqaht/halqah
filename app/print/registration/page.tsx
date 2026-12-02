@@ -26,7 +26,7 @@ import { AutoPaged } from '@/components/print/Paged';
 import { Suspense, useEffect, useState } from 'react';
 import { shortName } from '@/lib/normalise';
 import { useSearchParams } from 'next/navigation';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits } from '@/components/Num';
 import { formatDate } from '@/lib/dates';
 import { WEEKDAY_AR } from '@/lib/teacher';
@@ -68,12 +68,13 @@ function RegistrationSheet() {
   const sp = useSearchParams();
   const halaqa = sp.get('halaqa');
   const to = sp.get('to');
+  const from = sp.get('from');
 
   const [d, setD] = useState<Payload | null>(null);
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    const q = [halaqa && `halaqa=${halaqa}`, to && `to=${to}`].filter(Boolean).join('&');
+    const q = [halaqa && `halaqa=${halaqa}`, from && `from=${from}`, to && `to=${to}`].filter(Boolean).join('&');
     fetch(`/api/admin/registration${q ? `?${q}` : ''}`)
       .then(async (r) => {
         const j = await r.json().catch(() => ({}));
@@ -81,18 +82,18 @@ function RegistrationSheet() {
         setD(j);
       })
       .catch(() => setErr('تعذّر الاتصال.'));
-  }, [halaqa, to]);
+  }, [halaqa, from, to]);
 
   const days = d?.days ?? [];
   const rows = d?.rows ?? [];
 
   return (
     <>
-      <AutoPaged title="تسجيل المعلم — أسبوع" landscape>
+      <AutoPaged title="تسجيل المعلم" landscape>
         <header className="mb-5 flex items-center justify-between gap-4 border-b-2 border-brand-700 pb-3">
           <LogoMark height={38} white={false} />
           <div className="text-center">
-            <h1 className="font-display text-h1 text-ink-900">تسجيل المعلم — أسبوع</h1>
+            <h1 className="font-display text-h1 text-ink-900">تسجيل المعلم</h1>
             <p className="mt-0.5 text-sm2 text-ink-600">
               {d?.halaqa ? `${d.halaqa.name} — ${d.halaqa.teacher} · ${d.halaqa.timeSlot}`
                 : 'حلقات جامع محمد العبدالكريم'}
@@ -106,7 +107,6 @@ function RegistrationSheet() {
               )}
             </p>
           </div>
-          <LogoJamiyah height={38} />
         </header>
 
         {err ? (

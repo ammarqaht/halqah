@@ -73,7 +73,7 @@ function Table({ t, rows, first }: {
   );
 }
 
-export function PagedDoc({ title, blocks, cover, landscape, deps, toolbar = true }: {
+export function PagedDoc({ title, blocks, cover, landscape, deps, toolbar = true, dense }: {
   /** The report's name — in the running head of every page. */
   title: string;
   blocks: Block[];
@@ -83,6 +83,8 @@ export function PagedDoc({ title, blocks, cover, landscape, deps, toolbar = true
   /** Anything whose change means the blocks must be measured again. */
   deps: unknown[];
   toolbar?: boolean;
+  /** Tighter table rows — for a roster that should sit on one page. */
+  dense?: boolean;
 }) {
   const dims = landscape ? DIMS.landscape : DIMS.portrait;
   const bodyW = (dims.w - BODY.side * 2) * MM;
@@ -176,7 +178,7 @@ export function PagedDoc({ title, blocks, cover, landscape, deps, toolbar = true
 
       {/* The probe: every block once, at the body's width, out of sight —
           inside `.pd-doc` so it reads the same tokens the pages do. */}
-      <div className="pd-doc">
+      <div className={cx('pd-doc', dense && 'pd-dense')}>
       <div ref={probe} aria-hidden className="pd-probe" dir="rtl" style={{ width: bodyW }}>
         {blocks.map((b) => 'node' in b
           ? <div key={b.key} className="pd-block">{b.node}</div>
@@ -193,7 +195,7 @@ export function PagedDoc({ title, blocks, cover, landscape, deps, toolbar = true
       </div>
       </div>
 
-      <div className={cx('pd-doc', landscape && 'pd-land')} dir="rtl">
+      <div className={cx('pd-doc', landscape && 'pd-land', dense && 'pd-dense')} dir="rtl">
         {cover && <section className="pd-page pd-cover">{cover}</section>}
         {pages?.map((p, n) => (
           <section key={n} className="pd-page">

@@ -64,12 +64,14 @@ export function StudentsPanel({ onClose }: { onClose: () => void }) {
         <PanelItem tour="join-requests-nav" active={sp.get('list') === 'requests'} tone={joinCount ? 'warn' : undefined}
           count={joinCount || undefined}
           onClick={() => router.push('/admin/students?list=requests')}>طلبات التسجيل</PanelItem>
+        <PanelItem tour="transfer-nav" active={sp.get('list') === 'transfer'}
+          onClick={() => router.push('/admin/students?list=transfer')}>نقل الطلاب بين الحلقات</PanelItem>
           <button onClick={() => setEditing('new')}
             className="mb-1.5 flex w-full items-center gap-2 rounded-md border border-dashed border-ink-300 px-2 py-2 text-panel text-ink-600 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800">
             <Plus size={15} strokeWidth={2} /> إضافة حلقة
           </button>
 
-          <PanelItem active={!halaqa && sp.get('list') !== 'requests'} onClick={() => router.push('/admin/students')} count={counts.active}>
+          <PanelItem active={!halaqa && !sp.get('list')} onClick={() => router.push('/admin/students')} count={counts.active}>
             كل الطلاب
           </PanelItem>
 

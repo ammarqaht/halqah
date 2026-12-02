@@ -14,7 +14,7 @@
    two metres away and photocopied in greyscale. */
 import { AutoPaged } from '@/components/print/Paged';
 import { AlertTriangle, Check, Shirt } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Empty } from '@/components/ui';
 import { Num, toArabicDigits } from '@/components/Num';
 import { PrintFoot } from '@/components/PrintHead';
@@ -52,7 +52,6 @@ export default function KnightsSheet() {
               ) : 'من أتمّ أسبوعه كاملًا'}
             </p>
           </div>
-          <LogoJamiyah height={44} />
         </header>
 
         {/* المعيار مطبوع على الورقة نفسها: اسم يُعلَّق بلا شرطه اسمٌ يُختلف فيه. */}

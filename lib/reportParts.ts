@@ -19,16 +19,16 @@ export type Part = { id: string; label: string; off?: boolean };
 export type PartsSpec = { kind: 'sections' | 'columns'; parts: Part[] };
 
 export const REPORT_PARTS: Record<string, PartsSpec> = {
+  /* بالترتيب الذي طلبه العميل (ديسمبر ٢٠٢٦): بياناته، ثم المستوى والخطة، ثم
+     الحضور والتسميع، ثم الاختبارات وأسئلتها، ثم النقاط، ثم الحضور يومًا بيوم. */
   student: { kind: 'sections', parts: [
     { id: 'info',       label: 'بيانات الطالب' },
     { id: 'plan',       label: 'المستوى والخطة' },
+    { id: 'attendance', label: 'الحضور والتسميع' },
     { id: 'exams',      label: 'الاختبارات' },
     { id: 'questions',  label: 'أسئلة الاختبارات وأخطاؤها', off: true },
     { id: 'points',     label: 'رصيد النقاط' },
-    { id: 'ledger',     label: 'آخر حركات النقاط' },
-    { id: 'attendance', label: 'ملخّص الحضور والتسميع' },
     { id: 'days',       label: 'الحضور يومًا بيوم' },
-    { id: 'ratel',      label: 'آخر لقطة أسبوعية', off: true },
   ] },
   halaqa: { kind: 'columns', parts: [
     { id: 'grade',      label: 'الصف' },
@@ -57,7 +57,8 @@ export const REPORT_PARTS: Record<string, PartsSpec> = {
     { id: 'tracks',        label: 'المسارات' },
     { id: 'stages',        label: 'المراحل الدراسية' },
     { id: 'nationalities', label: 'الجنسيات' },
-    { id: 'exams',         label: 'حصيلة الاختبارات' },
+    { id: 'exams',         label: 'اختبار الجمعية' },
+    { id: 'pages',         label: 'الحفظ والمراجعة' },
     { id: 'halaqat',       label: 'الحلقات' },
   ] },
   period: { kind: 'sections', parts: [

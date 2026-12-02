@@ -35,10 +35,12 @@ export const toStudent = (s: DbStudent): Student => ({
 type DbHalaqa = {
   id: string; name: string; teacher: string; mosque: string;
   timeSlot: string; track: string | null; notes: string | null;
+  teacherId?: string | null;
 };
 
 export const toHalaqa = (h: DbHalaqa): Halaqa => ({
   id: h.id, name: h.name, teacher: h.teacher, mosque: h.mosque,
   timeSlot: h.timeSlot, track: (h.track ?? null) as Track | null,
   notes: h.notes ?? undefined,
+  teacherId: h.teacherId ?? null,
 });

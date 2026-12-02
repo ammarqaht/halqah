@@ -10,7 +10,7 @@
 import { use, useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Printer } from 'lucide-react';
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits, cardWord, pointWord } from '@/components/Num';
 import { Btn } from '@/components/ui';
 import { CodeCard, CARDS_PER_ROW } from '@/components/CodeCard';
@@ -101,7 +101,6 @@ export default function CodeCards({ params }: { params: Promise<{ batchId: strin
               {batch.expiresAt && <> · تنتهي <Num>{toArabicDigits(formatDate(batch.expiresAt))}</Num></>}
             </p>
           </div>
-          <LogoJamiyah height={34} />
         </header>
 
         {dead && (

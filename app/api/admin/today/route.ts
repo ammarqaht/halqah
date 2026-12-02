@@ -2,9 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { readSession } from '@/lib/auth';
 import { isoDate } from '@/lib/dates';
-import { PAGES_KEY } from '@/lib/settings';
-import { pagesFor, readPages } from '@/lib/pages';
-import { type Track } from '@/lib/types';
+import { pagesByStudent } from '@/lib/studentPages';
 import { applyAutoAbsence } from '@/lib/absence-run';
 
 /* تقدّم الحلقات — اليوم وحده.
@@ -53,10 +51,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'الفترة أطول من سنة — اختر فترة أقصر.' }, { status: 400 });
     }
   }
-
-  /* حسبة الأوجه من قاعدة البيانات، لا من الشيفرة. */
-  const rule = readPages(
-    (await db.setting.findUnique({ where: { key: PAGES_KEY } }))?.value);
 
   const [halaqat, students, entries] = await Promise.all([
     db.halaqa.findMany({
@@ -110,11 +104,6 @@ export async function GET(req: Request) {
     hifzPages: 0, reviewPages: 0,
   }]));
 
-  const trackOf = new Map(students.map((x) => [x.id, (x.track as Track | null) ?? null]));
-  /* His level as the roster has it, used only when the day itself did not
-     record one — an older entry, saved before the level travelled with it. */
-  const levelOf = new Map(students.map((x) => [x.id, x.currentLevel]));
-
   for (const e of entries) {
     const hid = halaqaOf.get(e.studentId);
     const r = hid ? rows.get(hid) : null;
@@ -133,21 +122,22 @@ export async function GET(req: Request) {
     if (e.lines.some((l) => l.kind === 'DARS' && l.recited)) r.dars += 1;
     if (e.lines.some((l) => l.kind !== 'DARS' && l.recited)) r.murajaa += 1;
 
-    /* والأوجه — ما حُفظ فعلًا وما رُوجع فعلًا.
-       Counted from the LINES that were recited, never from the roster: a boy
-       who was there and did not recite adds nothing, which is the whole point
-       of a figure the supervisor reads at four o'clock. */
-    const p = pagesFor(trackOf.get(e.studentId) ?? null, e.level ?? levelOf.get(e.studentId) ?? null, rule);
-    for (const l of e.lines) {
-      if (!l.recited) continue;
-      if (l.kind === 'DARS') r.hifzPages += p.dars;
-      else if (l.kind === 'MURAJAA_SUGHRA') r.reviewPages += p.sughra;
-      else if (l.kind === 'MURAJAA_KUBRA') r.reviewPages += p.kubra;
-    }
     /* «سمّع» — the same line the teacher's own screen counts by: at least one
        مقرّر heard. Two systems counting one word differently is how a
        supervisor ends up telephoning about a figure nobody disagrees with. */
     if (e.lines.some((l) => l.recited)) r.recited += 1;
+  }
+
+  /* والأوجه — ما حُفظ فعلًا وما رُوجع فعلًا، من lib/studentPages: الخطّتان
+     بحسبة «مسارات الحفظ»، والتلقين من موضعه في المصحف. مصدر واحد لكل التقارير. */
+  const pages = await pagesByStudent(db, students.map((x) => x.id),
+    period ? { from, to } : { from: day, to: day });
+  for (const [id, p] of pages) {
+    const hid = halaqaOf.get(id);
+    const r = hid ? rows.get(hid) : null;
+    if (!r) continue;
+    r.hifzPages += p.dars;
+    r.reviewPages += p.sughra + p.kubra;
   }
 
   const list = [...rows.values()].map((r) => ({

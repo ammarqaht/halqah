@@ -4,7 +4,7 @@
    `assoc` switches the rule to the association's blue: DESIGN.md §1.3 reserves
    `assoc.*` for records that leave the mosque, and a report addressed to the
    association is exactly that. */
-import { LogoMark, LogoJamiyah } from '@/components/Logo';
+import { LogoMark } from '@/components/Logo';
 import { Num, toArabicDigits } from '@/components/Num';
 import { formatDate } from '@/lib/dates';
 import { cx } from '@/lib/cx';
@@ -27,7 +27,6 @@ export function PrintHead({ title, sub, assoc }:
             طُبع في <Num>{toArabicDigits(formatDate(new Date().toISOString()))}</Num>
           </p>
         </div>
-        <LogoJamiyah height={36} />
       </header>
     );
   }
@@ -49,7 +48,6 @@ export function PrintHead({ title, sub, assoc }:
           طُبع في <Num>{toArabicDigits(formatDate(new Date().toISOString()))}</Num>
         </p>
       </div>
-      <LogoJamiyah height={38} />
     </header>
   );
 }
