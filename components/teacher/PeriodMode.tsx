@@ -137,6 +137,7 @@ export function PeriodMode({ onSaved, preselect }: {
           talqeenAyah: d.talqeenAyah ? Number(d.talqeenAyah) : null,
           talqeenReviewFrom: d.talqeenReviewFrom || null,
           talqeenReviewTo: d.talqeenReviewTo || null,
+    ...(d.specialNext ? { specialNext: d.specialNext } : {}),
         }),
       });
       if (res.ok) {

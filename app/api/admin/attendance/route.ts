@@ -3,7 +3,7 @@ import { talqeenLines } from '@/lib/talqeenLines';
 import { db } from '@/lib/db';
 import { readSession } from '@/lib/auth';
 import { summariseAll, totalFor, type DayRow } from '@/lib/attendance';
-import { passagesFor, passageKey, passageLabel } from '@/lib/passage';
+import { passagesFor, passageKey, passageLabel, lineLabel } from '@/lib/passage';
 import { PLAN_KIND_AR, PLAN_KIND_ORDER } from '@/lib/types';
 
 /* حصيلة الحضور والتسميع للتقارير.
@@ -45,7 +45,7 @@ export async function GET(req: Request) {
       studentId: true, day: true, status: true, thobe: true, incomplete: true, note: true,
       track: true, level: true, assignmentNo: true, talqeenSurah: true, talqeenAyah: true,
       talqeenReviewFrom: true, talqeenReviewTo: true,
-      lines: { select: { kind: true, recited: true, errors: true } },
+      lines: { select: { kind: true, recited: true, errors: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } },
     },
   });
 
@@ -100,7 +100,7 @@ export async function GET(req: Request) {
         return {
           kind, kindAr: PLAN_KIND_AR[kind],
           recited: !!l?.recited, errors: l?.errors ?? 0,
-          passage: passageLabel(passages.get(passageKey(e.track, e.level, e.assignmentNo, kind))),
+          passage: lineLabel(l, passages.get(passageKey(e.track, e.level, e.assignmentNo, kind))),
         };
       }), ...talqeenLines(e)],
     }));

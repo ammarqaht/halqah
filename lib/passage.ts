@@ -70,3 +70,18 @@ export function passageLabel(p: Passage | undefined): string | null {
   if (!to) return from;
   return `${from} — ${to}`;
 }
+
+/** المسار الخاص: a line that carries its own passage names it; otherwise the
+    curriculum's passage does. */
+export function lineLabel(
+  l: { fromSurah?: string | null; fromAyah?: number | null; toSurah?: string | null; toAyah?: number | null } | null | undefined,
+  fallback: Passage | undefined,
+): string | null {
+  if (l?.fromSurah) {
+    return passageLabel({
+      fromSurah: l.fromSurah, fromAyah: l.fromAyah != null ? String(l.fromAyah) : '',
+      toSurah: l.toSurah ?? l.fromSurah, toAyah: l.toAyah != null ? String(l.toAyah) : '',
+    } as Passage);
+  }
+  return passageLabel(fallback);
+}

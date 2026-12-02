@@ -1,3 +1,4 @@
+import { readSpecialNext } from '@/lib/day';
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { scope } from '../_scope';
@@ -90,6 +91,12 @@ export async function GET() {
     balance: eligible ? txns.reduce((n, t) => n + t.delta, 0) : 0,
     mustChangePin: student.credential?.mustChangePin ?? false,
     attendedDays: student.attendedDays,
+    /* منهج الغد — المسار الخاص وحده: «يظهر للطالب تسميعه ومنهج الغد في الحساب
+       الخاص به» (client, Dec 2026). His recitation is «حضوري وتسميعي». */
+    specialNext: track === 'SPECIAL'
+      ? readSpecialNext((await db.studentProgress.findUnique({
+          where: { studentId: student.id }, select: { specialNext: true } }))?.specialNext)
+      : null,
     /* «ويظهر عند … الطالب ذلك أن الطالب ليس مستعدًّا للاختبار ويحتاج مراجعة»
        (client, 18 Sep 2026). He is told what his teacher thinks, in his
        teacher's own words where there are any — being told to prepare is the

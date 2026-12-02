@@ -17,6 +17,9 @@ enum Track {
   TALQEEN
   SILVER
   GOLDEN
+  /// «مسار خاص» (client, Dec 2026) — no curriculum; the teacher records each
+  /// day's passages by hand and sets the next day's.
+  SPECIAL
 }
 
 enum StudentStatus {
@@ -708,6 +711,12 @@ model RecitationLine {
    */
   note    String   @default("")
 
+  /// المسار الخاص — the passage chosen by hand. Null on the plan tracks.
+  fromSurah String? @map("from_surah")
+  fromAyah  Int?    @map("from_ayah")
+  toSurah   String? @map("to_surah")
+  toAyah    Int?    @map("to_ayah")
+
   @@unique([entryId, kind])
   @@map("recitation_lines")
 }
@@ -798,6 +807,10 @@ model StudentProgress {
   examHoldAt   DateTime? @map("exam_hold_at")
   examHoldBy   String?   @map("exam_hold_by")
   examHoldNote String    @default("") @map("exam_hold_note")
+
+  /// منهج الغد — المسار الخاص وحده (client, Dec 2026):
+  /// { DARS|MURAJAA_SUGHRA|MURAJAA_KUBRA: {fromSurah,fromAyah,toSurah,toAyah}, note, setOn }
+  specialNext  Json?     @map("special_next")
 
   @@map("student_progress")
 }

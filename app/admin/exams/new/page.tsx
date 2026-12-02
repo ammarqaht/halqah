@@ -627,7 +627,7 @@ function RecordExam() {
               </span>
               <span className="text-ink-600">المسار{' '}
                 <span className="font-medium text-ink-900">
-                  {student.track ? { SILVER: 'فضي', GOLDEN: 'ذهبي', TALQEEN: 'تلقين' }[student.track] : '—'}
+                  {student.track ? { SILVER: 'فضي', GOLDEN: 'ذهبي', TALQEEN: 'تلقين', SPECIAL: 'خاص' }[student.track] : '—'}
                 </span>
               </span>
             </div>

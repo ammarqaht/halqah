@@ -24,7 +24,7 @@ import { StudentProfile } from '@/components/StudentProfile';
 import { JoinRequests } from '@/components/JoinRequests';
 import { TransferStudents } from '@/components/TransferStudents';
 
-const TRACK_TONE = { GOLDEN: 'warn', SILVER: 'ink', TALQEEN: 'info' } as const;
+const TRACK_TONE = { GOLDEN: 'warn', SILVER: 'ink', TALQEEN: 'info', SPECIAL: 'brand' } as const;
 
 function StudentsScreen() {
   const { panelOpen, setPanelOpen } = usePanel();
@@ -91,7 +91,7 @@ function StudentsScreen() {
     for (const s of db.students) {
       if (s.halaqaId === halaqa.id && s.track) m.set(s.track, (m.get(s.track) ?? 0) + 1);
     }
-    return (['GOLDEN', 'SILVER', 'TALQEEN'] as const)
+    return (['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const)
       .filter((t) => m.has(t)).map((t) => [t as string, m.get(t)!] as [string, number]);
   }, [halaqa, db.students]);
 

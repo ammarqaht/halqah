@@ -61,3 +61,16 @@ describe('mushaf edge cases', () => {
     expect(reviewPages('الفاتحة', 'الناس')).toBeCloseTo(604, 5);
   });
 });
+
+import { rangePages } from './mushaf';
+describe('rangePages (special track)', () => {
+  it('a whole surah equals its length', () => {
+    expect(rangePages('الملك', 1, 'الملك', 30)).toBeCloseTo(surahPages('الملك'), 5);
+  });
+  it('either order is the same passage', () => {
+    expect(rangePages('الناس', null, 'النبأ', null)).toBeGreaterThan(0);
+    expect(rangePages('البقرة', 1, 'البقرة', 5)).toBeGreaterThan(0);
+    expect(rangePages('البقرة', 5, 'البقرة', 1)).toBeCloseTo(rangePages('البقرة', 1, 'البقرة', 5), 5);
+  });
+  it('unknown surah is zero', () => { expect(rangePages('x', 1, 'y', 2)).toBe(0); });
+});

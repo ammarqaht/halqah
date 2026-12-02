@@ -9,7 +9,7 @@ import { issueMissingAccounts } from '@/lib/credentials';
    القبول وحده يصنع الطالب: صفّ في `students` بحلقته ومساره، وحسابه برقم الدخول
    الذي وُعد به ساعة الطلب، وكلمة مروره هويته — كما لكل طالب. */
 
-const TRACKS = ['TALQEEN', 'SILVER', 'GOLDEN'] as const;
+const TRACKS = ['TALQEEN', 'SILVER', 'GOLDEN', 'SPECIAL'] as const;
 
 export async function GET() {
   if (!await readSession()) return NextResponse.json({ error: 'غير مصرّح' }, { status: 401 });

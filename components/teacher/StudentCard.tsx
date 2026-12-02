@@ -40,6 +40,7 @@ import type { PlanKind, Track } from '@/lib/types';
 import { Combobox } from '@/components/Combobox';
 import { SURAHS, ayahCount, findSurah } from '@/lib/surahs';
 import { cx } from '@/lib/cx';
+import { SpecialRange, EMPTY_RANGE, type RangeDraft } from '@/components/teacher/SpecialRange';
 
 /** The halaqa's point table, as the day and period routes hand it down. */
 export type DailyTable = { items: DailyPointItems; golden: DailyPointItems };
@@ -74,9 +75,14 @@ export type Card = {
   points: number;
   /** مسار التلقين وحده — أين وقف، وما سُجِّل له اليوم. */
   talqeen?: { from: string; surah: string; ayah: number | null; reviewFrom: string; reviewTo: string };
+  /** المسار الخاص — منهج الغد المحفوظ. */
+  special?: { next: (Partial<Record<PlanKind, { fromSurah: string; fromAyah: number | null; toSurah: string; toAyah: number | null }>> & { note?: string }) | null };
 };
 
-export type LineDraft = { recited: boolean; errors: number; note: string };
+/** منهج الغد قيد التحرير. */
+export type NextDraft = Partial<Record<PlanKind, RangeDraft>> & { note?: string };
+
+export type LineDraft = { recited: boolean; errors: number; note: string } & Partial<RangeDraft>;
 
 export type Draft = {
   status: StatusCode | null;
@@ -89,16 +95,33 @@ export type Draft = {
   /** …ومراجعته: من سورة إلى سورة (client, 22 Oct 2026). */
   talqeenReviewFrom?: string;
   talqeenReviewTo?: string;
+  /** المسار الخاص: منهج الغد — the three passages for the next day. */
+  specialNext?: NextDraft;
 };
 
 export type SaveState = 'CLEAN' | 'DIRTY' | 'SAVING' | 'SAVED' | 'QUEUED' | 'ERROR';
+
+/** The card's saved «منهج الغد» as editable strings. */
+const nextDraft = (c: Card): NextDraft => {
+  const n = c.special?.next ?? null;
+  const out: NextDraft = {};
+  for (const l of c.lines) {
+    const r = n?.[l.kind as PlanKind];
+    out[l.kind as PlanKind] = r ? { fromSurah: r.fromSurah, fromAyah: r.fromAyah != null ? String(r.fromAyah) : '',
+      toSurah: r.toSurah, toAyah: r.toAyah != null ? String(r.toAyah) : '' } : { ...EMPTY_RANGE };
+  }
+  if (n?.note) out.note = n.note;
+  return out;
+};
 
 export const draftOf = (c: Card): Draft => ({
   status: c.status,
   thobe: c.thobe,
   note: c.note,
   lines: Object.fromEntries(c.lines.map((l) => [l.kind,
-    { recited: l.recited, errors: l.errors, note: l.note }])),
+    { recited: l.recited, errors: l.errors, note: l.note,
+      ...(c.track === 'SPECIAL' ? { fromSurah: l.fromSurah, fromAyah: l.fromAyah, toSurah: l.toSurah, toAyah: l.toAyah } : {}) }])),
+  ...(c.track === 'SPECIAL' ? { specialNext: nextDraft(c) } : {}),
   talqeenSurah: c.talqeen?.surah ?? '',
   talqeenAyah: c.talqeen?.ayah != null ? String(c.talqeen.ayah) : '',
   talqeenReviewFrom: c.talqeen?.reviewFrom ?? '',
@@ -388,12 +411,48 @@ export function StudentCard({
 
             {open && (
               <div className="space-y-1.5 px-[18px] pb-3">
-                {card.lines.map((l) => (
-                  <Line key={l.kind} line={l}
-                    value={draft.lines[l.kind] ?? { recited: false, errors: 0, note: '' }}
-                    onChange={(v) => set({ lines: { ...draft.lines, [l.kind]: v } })}
-                    onNote={() => setNoteOn(l.kind)} />
-                ))}
+                {card.lines.map((l) => {
+                  const v = draft.lines[l.kind] ?? { recited: false, errors: 0, note: '' };
+                  return (
+                    <div key={l.kind} className={cx(card.track === 'SPECIAL' && 'rounded-xl border border-ink-150 p-2')}>
+                      {/* المسار الخاص: the passage is chosen here, by hand. */}
+                      {card.track === 'SPECIAL' && (
+                        <div className="mb-1.5">
+                          <span className="mb-1 block text-micro font-medium text-ink-600">{l.kindAr}</span>
+                          <SpecialRange label={l.kindAr}
+                            value={{ fromSurah: v.fromSurah ?? '', fromAyah: v.fromAyah ?? '', toSurah: v.toSurah ?? '', toAyah: v.toAyah ?? '' }}
+                            onChange={(r) => set({ lines: { ...draft.lines, [l.kind]: { ...v, ...r } } })} />
+                        </div>
+                      )}
+                      <Line line={card.track === 'SPECIAL'
+                          ? { ...l, fromSurah: v.fromSurah ?? '', fromAyah: v.fromAyah ?? '', toSurah: v.toSurah ?? '', toAyah: v.toAyah ?? '' }
+                          : l}
+                        value={v}
+                        onChange={(nv) => set({ lines: { ...draft.lines, [l.kind]: { ...v, ...nv } } })}
+                        onNote={() => setNoteOn(l.kind)} />
+                    </div>
+                  );
+                })}
+
+                {/* منهج الغد — «امكانية اضافة منهج للغد للطالب» (client, Dec 2026). */}
+                {card.track === 'SPECIAL' && (
+                  <details className="mt-2 rounded-xl border border-brand-200 bg-brand-50/50 p-2.5" open={!!draft.specialNext?.DARS?.fromSurah}>
+                    <summary className="cursor-pointer text-panel font-medium text-brand-900">منهج الغد</summary>
+                    <div className="mt-2 space-y-2">
+                      {card.lines.map((l) => (
+                        <div key={l.kind}>
+                          <span className="mb-1 block text-micro text-ink-600">{l.kindAr}</span>
+                          <SpecialRange label={`منهج الغد — ${l.kindAr}`}
+                            value={draft.specialNext?.[l.kind as PlanKind] ?? EMPTY_RANGE}
+                            onChange={(r) => set({ specialNext: { ...(draft.specialNext ?? {}), [l.kind]: r } })} />
+                        </div>
+                      ))}
+                      <input value={draft.specialNext?.note ?? ''} maxLength={280} placeholder="ملاحظة للطالب (اختياري)"
+                        onChange={(e) => set({ specialNext: { ...(draft.specialNext ?? {}), note: e.target.value } })}
+                        className="h-10 w-full rounded-lg border border-ink-200 bg-paper px-3 text-sm2 text-ink-900 placeholder:text-ink-400 focus:border-brand-700 focus:outline-none" />
+                    </div>
+                  </details>
+                )}
 
                 <label className="mt-2 block">
                   <span className="mb-1 block text-micro text-ink-500">{COPY.noteLabel}</span>

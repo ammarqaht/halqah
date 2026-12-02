@@ -8,7 +8,7 @@ import { TRACK_AR, type Halaqa, type Track } from '@/lib/types';
 import { Num } from '@/components/Num';
 
 const TIMES = ['الفجر', 'العصر', 'المغرب', 'العشاء'].map((t) => ({ value: t, label: t }));
-const TRACKS = (['GOLDEN', 'SILVER', 'TALQEEN'] as const).map((t) => ({ value: t, label: TRACK_AR[t] }));
+const TRACKS = (['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const).map((t) => ({ value: t, label: TRACK_AR[t] }));
 
 const blank = (): Halaqa => ({
   id: Math.random().toString(36).slice(2, 10),
@@ -63,7 +63,7 @@ export function HalaqaDialog({ open, halaqa, onClose }:
   /* What the halaqa actually holds today, in the order the chips read. The
      default below is a starting point for the next student, not a claim about
      these ones — each of them carries his own track. */
-  const present = (['GOLDEN', 'SILVER', 'TALQEEN'] as const)
+  const present = (['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const)
     .map((t) => [t, students.filter((s) => s.track === t).length] as const)
     .filter(([, n]) => n > 0);
 

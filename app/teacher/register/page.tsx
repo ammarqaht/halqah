@@ -163,6 +163,7 @@ function RegisterScreen() {
     talqeenAyah: d.talqeenAyah ? Number(d.talqeenAyah) : null,
     talqeenReviewFrom: d.talqeenReviewFrom || null,
     talqeenReviewTo: d.talqeenReviewTo || null,
+    ...(d.specialNext ? { specialNext: d.specialNext } : {}),
   }), [day]);
 
   const refresh = useRef<ReturnType<typeof setTimeout> | null>(null);

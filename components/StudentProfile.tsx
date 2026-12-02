@@ -183,7 +183,7 @@ export function StudentProfile({
                     put({ track: t, currentLevel: t === 'TALQEEN' || !keep ? null : d.currentLevel });
                   }}>
                   <option value="">—</option>
-                  {(['GOLDEN', 'SILVER', 'TALQEEN'] as const).map((t) => (
+                  {(['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const).map((t) => (
                     <option key={t} value={t}>{TRACK_AR[t]}</option>
                   ))}
                 </select>

@@ -206,7 +206,7 @@ function PendingRow({ r, onDone }: { r: JoinReq; onDone: () => void }) {
           </select>
           <select aria-label="المسار" className={SEL} value={track} onChange={(e) => setTrack(e.target.value as Track)}>
             <option value="">المسار…</option>
-            {(['TALQEEN', 'SILVER', 'GOLDEN'] as const).map((t) => <option key={t} value={t}>{TRACK_AR[t]}</option>)}
+            {(['TALQEEN', 'SILVER', 'GOLDEN', 'SPECIAL'] as const).map((t) => <option key={t} value={t}>{TRACK_AR[t]}</option>)}
           </select>
           <Btn variant="primary" icon={UserPlus} disabled={busy || !halaqaId || !track} onClick={() => send('approve')}>
             قبول وإسناد

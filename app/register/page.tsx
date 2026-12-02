@@ -11,8 +11,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/register' },
 };
 
-/* Counts change daily; an hour-old figure is fine for a welcome line. */
-export const revalidate = 3600;
+/* Rendered per request: the image is built without a database, and a page
+   prerendered then would show zero halaqat until it was revalidated. */
+export const dynamic = 'force-dynamic';
 
 export default async function RegisterPage() {
   let halaqat = 0, students = 0, timeSlot = 'العصر';

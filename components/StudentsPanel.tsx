@@ -125,7 +125,7 @@ export function StudentsPanel({ onClose }: { onClose: () => void }) {
             reaches one of them — inside a halaqa or across all of them. */}
         {counts.byTrack.size > 0 && (
           <PanelGroup label="المسار">
-            {(['GOLDEN', 'SILVER', 'TALQEEN'] as const).filter((t) => counts.byTrack.has(t)).map((t) => (
+            {(['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const).filter((t) => counts.byTrack.has(t)).map((t) => (
               <PanelItem key={t} active={sp.get('track') === t} onClick={() => set('track', t)}
                 count={counts.byTrack.get(t)}>{TRACK_AR[t]}</PanelItem>
             ))}

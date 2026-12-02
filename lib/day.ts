@@ -1,5 +1,5 @@
 import 'server-only';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { levelOf, planOf as sheetOf, pointerOf } from '@/lib/level';
 import { db } from '@/lib/db';
 import { resolvePlan, dayCountFor, DEFAULT_EXAM_DAYS } from '@/lib/curriculum';
@@ -67,6 +67,8 @@ export type Card = {
    * the last he memorised, or the surah after it when that was its last ayah.
    * `surah`/`ayah` are what this day itself recorded, empty until it is saved.
    */
+  /** المسار الخاص — منهج الغد كما حدّده المعلم آخر مرة. */
+  special?: { next: SpecialNext | null };
   talqeen?: {
     from: string;
     surah: string;
@@ -76,6 +78,34 @@ export type Card = {
     reviewTo: string;
   };
 };
+
+/** One passage chosen by hand. */
+export type SpecialRange = { fromSurah: string; fromAyah: number | null; toSurah: string; toAyah: number | null };
+/** منهج الغد — المسار الخاص. */
+export type SpecialNext = Partial<Record<PlanKind, SpecialRange>> & { note?: string; setOn?: string };
+
+const cleanRange = (r: unknown): SpecialRange | null => {
+  const x = (r ?? {}) as Record<string, unknown>;
+  const fs = findSurah(x.fromSurah)?.name ?? '';
+  const ts = findSurah(x.toSurah)?.name ?? fs;
+  if (!fs) return null;
+  const ay = (v: unknown, surah: string) => {
+    const n = Math.trunc(Number(v));
+    const max = findSurah(surah)?.ayahs ?? 0;
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, max || n) : null;
+  };
+  return { fromSurah: fs, fromAyah: ay(x.fromAyah, fs), toSurah: ts, toAyah: ay(x.toAyah, ts) };
+};
+
+export function readSpecialNext(raw: unknown): SpecialNext | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const out: SpecialNext = {};
+  for (const k of PLAN_KIND_ORDER) { const v = cleanRange(r[k]); if (v) out[k] = v; }
+  if (typeof r.note === 'string' && r.note.trim()) out.note = r.note.trim().slice(0, 280);
+  if (typeof r.setOn === 'string') out.setOn = r.setOn.slice(0, 10);
+  return Object.keys(out).length ? out : null;
+}
 
 export const REASON_AR: Record<Card['reason'], string> = {
   OK: '',
@@ -188,7 +218,9 @@ export async function cardsFor(args: {
     const recorded = !!entry && at != null;
 
     let reason: Card['reason'] = 'OK';
-    if (!track || track === 'TALQEEN') reason = 'TALQEEN';
+    const special = track === 'SPECIAL';
+    if (special) reason = 'OK';
+    else if (!track || track === 'TALQEEN') reason = 'TALQEEN';
     else if (!plan) reason = 'NO_PLAN';
     else if (awaiting && !recorded) reason = 'AWAITING_EXAM';
     else if (at == null) reason = 'NO_ASSIGNMENT';
@@ -198,7 +230,27 @@ export async function cardsFor(args: {
        teacher's card and the student's plan grid cannot show different آيات for
        one مقرّر. */
     let lines: CardLine[] = [];
-    if (reason === 'OK' && planTrack && level != null && at != null) {
+    const next = special ? readSpecialNext(prog?.specialNext) : null;
+    if (special) {
+      /* «تكون طريقة التسجيل من قبل المعلم للطالب في هذا المسار بشكل يدوي»: the
+         passage is the one saved on this day, else the one he set for today
+         as «منهج الغد». */
+      const saved = new Map((entry?.lines ?? []).map((l) => [l.kind, l]));
+      lines = PLAN_KIND_ORDER.map((kind) => {
+        const was = saved.get(kind);
+        const plan = !entry ? next?.[kind] : undefined;
+        return {
+          kind, kindAr: PLAN_KIND_AR[kind],
+          fromSurah: was?.fromSurah ?? plan?.fromSurah ?? '',
+          fromAyah: String(was?.fromAyah ?? plan?.fromAyah ?? ''),
+          toSurah: was?.toSurah ?? plan?.toSurah ?? '',
+          toAyah: String(was?.toAyah ?? plan?.toAyah ?? ''),
+          recited: was?.recited ?? false,
+          errors: was?.errors ?? 0,
+          note: was?.note ?? '',
+        };
+      });
+    } else if (reason === 'OK' && planTrack && level != null && at != null) {
       const resolved = resolvePlan(
         { track: planTrack, level, dayCount: Math.max(dayCount, at), examDays },
         curriculum as unknown as CurriculumDay[],
@@ -232,6 +284,7 @@ export async function cardsFor(args: {
       studentId: st.id,
       fullName: st.fullName,
       track,
+      ...(special ? { special: { next } } : {}),
       ...(reason === 'TALQEEN' ? { talqeen: {
         from: talqeenStart(prog?.talqeenSurah ?? null, prog?.talqeenAyah ?? null),
         surah: entry?.talqeenSurah ?? '',
@@ -239,7 +292,7 @@ export async function cardsFor(args: {
         reviewFrom: entry?.talqeenReviewFrom ?? '',
         reviewTo: entry?.talqeenReviewTo ?? '',
       } } : {}),
-      trackAr: track ? ({ SILVER: 'الفضي', GOLDEN: 'الذهبي', TALQEEN: 'التلقين' })[track] : null,
+      trackAr: track ? ({ SILVER: 'الفضي', GOLDEN: 'الذهبي', TALQEEN: 'التلقين', SPECIAL: 'الخاص' })[track] : null,
       level,
       assignmentNo: at,
       assignmentOf: dayCount,
@@ -267,7 +320,11 @@ export type SaveCard = {
   status: 'PRESENT' | 'LATE' | 'ABSENT';
   thobe: boolean;
   note: string;
-  lines: { kind: PlanKind; recited: boolean; errors: number; note?: string }[];
+  lines: { kind: PlanKind; recited: boolean; errors: number; note?: string;
+    /** المسار الخاص: the passage, chosen by hand. */
+    fromSurah?: string; fromAyah?: number | string | null; toSurah?: string; toAyah?: number | string | null }[];
+  /** المسار الخاص: منهج الغد. Absent ⇒ left as it was. */
+  specialNext?: unknown;
   /** مسار التلقين وحده: آخر سورة قرأها وآخر آية حفظها. */
   talqeenSurah?: string | null;
   talqeenAyah?: number | null;
@@ -334,8 +391,9 @@ export async function saveCard(args: {
        «تُفتح له خانات الحضور والثوب فقط». Lines sent for either are dropped
        HERE rather than trusted — the screen closes those inputs, and the server
        does not rely on the screen having done so. */
-    const recordsLines = !!track && track !== 'TALQEEN' && !!plan;
-    const lines: (LineInput & { note: string })[] =
+    const special = track === 'SPECIAL';
+    const recordsLines = special || (!!track && track !== 'TALQEEN' && !!plan);
+    const lines: (LineInput & { note: string; range: SpecialRange | null })[] =
       recordsLines && card.status !== 'ABSENT'
       ? PLAN_KIND_ORDER.map((kind) => {
           const sent = card.lines.find((l) => l.kind === kind);
@@ -344,6 +402,7 @@ export async function saveCard(args: {
             recited: !!sent?.recited,
             errors: clampErrors(sent?.errors),
             note: String(sent?.note ?? '').slice(0, 280),
+            range: special ? cleanRange(sent) : null,
           };
         })
       : [];
@@ -382,11 +441,14 @@ export async function saveCard(args: {
       ? badgeAt(at ?? 0, examDays)
       : ((prog?.awaitingExam as SaveResult['awaitingExam']) ?? null);
 
-    const moved = advance(
-      { assignmentNo: at, awaitingExam: wasAwaiting },
-      lines,
-      { dayCount: Math.max(dayCount, at ?? 1), examDays },
-    );
+    /* المسار الخاص has no sheet to move along. */
+    const moved = special
+      ? { assignmentNo: null, awaitingExam: null, reachedExam: false, incomplete: false }
+      : advance(
+        { assignmentNo: at, awaitingExam: wasAwaiting },
+        lines,
+        { dayCount: Math.max(dayCount, at ?? 1), examDays },
+      );
 
     /* التلقين: the name is matched against the 114 so a typo cannot become a
        position, and the ayah is clamped to the surah's own count — «آخر آية
@@ -444,7 +506,9 @@ export async function saveCard(args: {
     if (lines.length) {
       await tx.recitationLine.createMany({
         data: lines.map((l) => ({
-          entryId, kind: l.kind, recited: l.recited, errors: l.errors, note: l.note })),
+          entryId, kind: l.kind, recited: l.recited, errors: l.errors, note: l.note,
+          fromSurah: l.range?.fromSurah ?? null, fromAyah: l.range?.fromAyah ?? null,
+          toSurah: l.range?.toSurah ?? null, toAyah: l.range?.toAyah ?? null })),
       });
     }
 
@@ -466,8 +530,20 @@ export async function saveCard(args: {
       });
     }
 
+    /* ── منهج الغد ──────────────────────────────────────────────────────── */
+    if (special && card.specialNext !== undefined) {
+      const next = readSpecialNext(card.specialNext);
+      const value = next ? ({ ...next, setOn: card.day } as Prisma.InputJsonValue) : Prisma.JsonNull;
+      await tx.studentProgress.upsert({
+        where: { studentId: st.id },
+        create: { studentId: st.id, track: 'SPECIAL', specialNext: value,
+          setById: by.id, setByRole: by.role, setByName: by.name },
+        update: { specialNext: value, setById: by.id, setByRole: by.role, setByName: by.name },
+      });
+    }
+
     /* ── the pointer ─────────────────────────────────────────────────────── */
-    if (at != null || moved.awaitingExam) {
+    if (!special && (at != null || moved.awaitingExam)) {
       await tx.studentProgress.upsert({
         where: { studentId: st.id },
         create: {

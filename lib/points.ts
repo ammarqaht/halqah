@@ -60,11 +60,13 @@ export function examPoints(
   table: Record<string, Record<string, number>> = EXAM_POINTS,
 ): number | null {
   if (!track || track === 'TALQEEN') return 0;
+  /* المسار الخاص has no badge table of its own; it is paid as the silver. */
+  const t: 'SILVER' | 'GOLDEN' = track === 'GOLDEN' ? 'GOLDEN' : 'SILVER';
   if (type === 'MOCK') return 0;
   if (type === 'TAJWEED') return null;          // null ⇒ ask, do not suggest
   const custom = customExamPoints(type);
-  if (custom) return custom[track] ?? 0;
-  return table[track]?.[type] ?? EXAM_POINTS[track][type] ?? 0;
+  if (custom) return custom[t] ?? 0;
+  return table[t]?.[type] ?? EXAM_POINTS[t][type] ?? 0;
 }
 
 /**

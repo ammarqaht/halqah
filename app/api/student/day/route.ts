@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { scope } from '../_scope';
 import { isoDate } from '@/lib/dates';
 import { weekOf, weekDays, shiftWeek } from '@/lib/week';
-import { passagesFor, passageKey, passageLabel } from '@/lib/passage';
+import { passagesFor, passageKey, passageLabel, lineLabel } from '@/lib/passage';
 import { applyAutoAbsence } from '@/lib/absence-run';
 
 /* حضوري وتسميعي — what his teacher wrote about him, read back to him.
@@ -74,8 +74,7 @@ export async function GET(req: Request) {
       .map((l) => ({
         kind: l.kind, kindAr: KIND_AR[l.kind] ?? l.kind,
         recited: l.recited, errors: l.errors, note: l.note || null,
-        passage: passageLabel(
-          passages.get(passageKey(e.track, e.level, e.assignmentNo, l.kind))),
+        passage: lineLabel(l, passages.get(passageKey(e.track, e.level, e.assignmentNo, l.kind))),
       }));
     return {
       day,

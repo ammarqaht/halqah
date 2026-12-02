@@ -158,15 +158,20 @@ async function saveOne(who: Who, body: Record<string, never> | Record<string, un
     lines: PLAN_KIND_ORDER.map((kind) => {
       const sent = Array.isArray(body.lines)
         ? body.lines.find((l: { kind?: string }) => l?.kind === kind) as
-            { recited?: boolean; errors?: number; note?: string } | undefined
+            { recited?: boolean; errors?: number; note?: string;
+              fromSurah?: string; fromAyah?: number | string; toSurah?: string; toAyah?: number | string } | undefined
         : undefined;
       return {
         kind,
         recited: !!sent?.recited,
         errors: Number(sent?.errors ?? 0),
         note: String(sent?.note ?? ''),
+        /* المسار الخاص — settled (matched to the 114, clamped) in lib/day. */
+        fromSurah: sent?.fromSurah, fromAyah: sent?.fromAyah ?? null,
+        toSurah: sent?.toSurah, toAyah: sent?.toAyah ?? null,
       };
     }),
+    ...(body.specialNext !== undefined ? { specialNext: body.specialNext } : {}),
   };
 
   /* الحارس — §٩-د, and ONLY on what a reconnecting device sends back.

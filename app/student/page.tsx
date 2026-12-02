@@ -24,6 +24,7 @@ import { ExamHold, NextExam } from '@/components/student/NextExam';
 import { Journey, ExamRail, RankTiles, Ledger, type ExamRow } from '@/components/student/Tiles';
 import { TodayAssignment, type StudentPlanPayload } from '@/components/student/Today';
 import { MyDay } from '@/components/student/MyDay';
+import { SpecialNext } from '@/components/student/SpecialNext';
 import {
   StudentAlertsBell, StudentAlertsBlock, StudentAlertsModal, useStudentAlerts,
 } from '@/components/student/Alerts';
@@ -76,7 +77,7 @@ export default function StudentHome() {
 
   if (!me) return null;
 
-  const levelled = !!me.track && me.track !== 'TALQEEN';
+  const levelled = !!me.track && me.track !== 'TALQEEN' && me.track !== 'SPECIAL';
   const passed = (exams ?? []).filter((e) => e.passed === true).length;
 
   return (
@@ -99,6 +100,9 @@ export default function StudentHome() {
           when nobody has set his pointer: a boy must never be sent to an
           invented passage. */}
       {levelled && <TodayAssignment d={plan} />}
+
+      {/* المسار الخاص — منهج الغد كما حدّده معلمه. */}
+      <SpecialNext me={me} />
 
       {/* حضوري وتسميعي — ما سجّله معلمه اليوم، وآخر أربعة أسابيع. Under
           «ما عليّ اليوم» because that is what he is asked to do and this is

@@ -1,9 +1,9 @@
 /* Domain types — SPEC.md §1 (glossary) and §3.1 (schema). */
-export type Track = 'TALQEEN' | 'SILVER' | 'GOLDEN';
+export type Track = 'TALQEEN' | 'SILVER' | 'GOLDEN' | 'SPECIAL';
 export type StudentStatus = 'ACTIVE' | 'INACTIVE' | 'GRADUATED';
 export type IdFlag = 'SHORT' | 'LONG' | 'DUPLICATE' | null;
 
-export const TRACK_AR: Record<Track, string> = { TALQEEN: 'تلقين', SILVER: 'فضي', GOLDEN: 'ذهبي' };
+export const TRACK_AR: Record<Track, string> = { TALQEEN: 'تلقين', SILVER: 'فضي', GOLDEN: 'ذهبي', SPECIAL: 'خاص' };
 export const AR_TRACK: Record<string, Track> = { 'تلقين': 'TALQEEN', 'فضي': 'SILVER', 'ذهبي': 'GOLDEN' };
 export const STATUS_AR: Record<StudentStatus, string> = {
   ACTIVE: 'نشط', INACTIVE: 'منقطع', GRADUATED: 'متخرّج',
@@ -376,7 +376,7 @@ export type ExamQuestion = {
 /** Levels count DOWN: Silver 60→1, Golden 30→1. Talqeen has none — it is a
     classification, not a curriculum (القرار المعتمد ١). */
 export const LEVEL_MAX: Record<Track, number | null> = {
-  SILVER: 60, GOLDEN: 30, TALQEEN: null,
+  SILVER: 60, GOLDEN: 30, TALQEEN: null, SPECIAL: null,
 };
 
 export function levelsFor(track: Track | null): number[] {

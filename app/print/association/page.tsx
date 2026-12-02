@@ -103,7 +103,7 @@ function AssociationSheet() {
   }, [db.students, d.byHalaqa, pages]);
 
   /* «تلقين و تحفيظ (يندرج تحتها الفضي والذهبي) والمجموع». */
-  const tr = (t: 'TALQEEN' | 'SILVER' | 'GOLDEN') => d.tracks[TRACK_AR[t]] ?? 0;
+  const tr = (t: 'TALQEEN' | 'SILVER' | 'GOLDEN' | 'SPECIAL') => d.tracks[TRACK_AR[t]] ?? 0;
 
   const teachers = new Set(db.halaqat.map((h) => h.teacher)).size;
 
@@ -150,12 +150,13 @@ function AssociationSheet() {
                 <thead>
                   <tr className="bg-page/60 text-[10px] text-ink-700">
                     <th className={PCELL} rowSpan={2}>تلقين</th>
-                    <th className={PCELL} colSpan={3}>تحفيظ</th>
+                    <th className={PCELL} colSpan={4}>تحفيظ</th>
                     <th className={PCELL} rowSpan={2}>المجموع</th>
                   </tr>
                   <tr className="bg-page/60 text-[10px] text-ink-700">
                     <th className={PCELL}>فضي</th>
                     <th className={PCELL}>ذهبي</th>
+                    <th className={PCELL}>خاص</th>
                     <th className={PCELL}>مجموع التحفيظ</th>
                   </tr>
                 </thead>
@@ -164,8 +165,9 @@ function AssociationSheet() {
                     <td className={PCELL}><Num>{toArabicDigits(tr('TALQEEN'))}</Num></td>
                     <td className={PCELL}><Num>{toArabicDigits(tr('SILVER'))}</Num></td>
                     <td className={PCELL}><Num>{toArabicDigits(tr('GOLDEN'))}</Num></td>
-                    <td className={`${PCELL} font-medium`}><Num>{toArabicDigits(tr('SILVER') + tr('GOLDEN'))}</Num></td>
-                    <td className={`${PCELL} font-bold`}><Num>{toArabicDigits(tr('TALQEEN') + tr('SILVER') + tr('GOLDEN'))}</Num></td>
+                    <td className={PCELL}><Num>{toArabicDigits(tr('SPECIAL'))}</Num></td>
+                    <td className={`${PCELL} font-medium`}><Num>{toArabicDigits(tr('SILVER') + tr('GOLDEN') + tr('SPECIAL'))}</Num></td>
+                    <td className={`${PCELL} font-bold`}><Num>{toArabicDigits(tr('TALQEEN') + tr('SILVER') + tr('GOLDEN') + tr('SPECIAL'))}</Num></td>
                   </tr>
                 </tbody>
               </table>

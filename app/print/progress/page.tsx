@@ -143,7 +143,7 @@ function ProgressSheet() {
                 {rows.map((h) => (
                   <tr key={h.id}>
                     <td className={`${PCELL} text-start font-medium`}>{halaqaLabel(shortName(h.teacher))}</td>
-                    {(['GOLDEN', 'SILVER', 'TALQEEN'] as const).map((t) => (
+                    {(['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const).map((t) => (
                       <td key={t} className={PCELL}>
                         {h.tracks[t] ? <Num>{toArabicDigits(h.tracks[t])}</Num> : '—'}
                       </td>

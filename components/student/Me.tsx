@@ -8,7 +8,10 @@ import { useRouter } from 'next/navigation';
 export type Me = {
   id: string; fullName: string; username: string;
   halaqaName: string | null; teacher: string | null;
-  track: 'SILVER' | 'GOLDEN' | 'TALQEEN' | null; trackAr: string | null;
+  track: 'SILVER' | 'GOLDEN' | 'TALQEEN' | 'SPECIAL' | null; trackAr: string | null;
+  /** المسار الخاص: منهج الغد كما حدّده معلمه. */
+  specialNext?: (Partial<Record<'DARS' | 'MURAJAA_SUGHRA' | 'MURAJAA_KUBRA',
+    { fromSurah: string; fromAyah: number | null; toSurah: string; toAyah: number | null }>> & { note?: string; setOn?: string }) | null;
   grade: string | null; stage: string | null;
   currentLevel: number | null; ajza: number | null; ajzaWhole: number | null;
   levelTotal: number; progressPct: number;

@@ -108,5 +108,17 @@ export function reviewPages(from: unknown, to?: unknown): number {
   return START[hi] + LEN[hi] - START[lo];
 }
 
+/** Pages in a passage from (surah, ayah) to (surah, ayah), in either order. */
+export function rangePages(fromSurah: unknown, fromAyah: number | null, toSurah: unknown, toAyah: number | null): number {
+  const fs = findSurah(fromSurah);
+  if (!fs) return 0;
+  const ts = findSurah(toSurah) ?? fs;
+  const a = pagePos(fs.name, fromAyah == null ? 0 : Math.max(0, fromAyah - 1));
+  const b = pagePos(ts.name, toAyah);
+  if (a == null || b == null) return 0;
+  /* Backwards (juz' amma read from an-Nas upward) is the same passage. */
+  return b >= a ? b - a : (pagePos(fs.name, fromAyah) ?? a) - (pagePos(ts.name, toAyah == null ? 0 : Math.max(0, toAyah - 1)) ?? b);
+}
+
 /** Twenty pages to a juz — how «أجزاء الحفظ والمراجعة» are read off pages. */
 export const PAGES_PER_JUZ = 20;

@@ -17,7 +17,7 @@ import 'server-only';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { PAGES_KEY } from './settings';
 import { pagesFor, readPages } from './pages';
-import { newPages, reviewPages, PAGES_PER_JUZ } from './mushaf';
+import { newPages, reviewPages, rangePages, PAGES_PER_JUZ } from './mushaf';
 import type { Track } from './types';
 
 type Tx = Prisma.TransactionClient | PrismaClient;
@@ -55,7 +55,7 @@ export async function pagesByStudent(
       select: {
         studentId: true, day: true, level: true, track: true,
         talqeenSurah: true, talqeenAyah: true, talqeenReviewFrom: true, talqeenReviewTo: true,
-        lines: { select: { kind: true, recited: true } },
+        lines: { select: { kind: true, recited: true, fromSurah: true, fromAyah: true, toSurah: true, toAyah: true } },
       },
     }),
   ]);
@@ -97,6 +97,17 @@ export async function pagesByStudent(
       }
       const kubra = e.talqeenReviewFrom ? reviewPages(e.talqeenReviewFrom, e.talqeenReviewTo) : 0;
       p = { dars, sughra: 0, kubra };
+    } else if (track === 'SPECIAL') {
+      /* المسار الخاص — the passage the teacher chose, measured in the mushaf. */
+      const d = { ...ZERO_PAGES };
+      for (const l of e.lines) {
+        if (!l.recited || !l.fromSurah) continue;
+        const n = rangePages(l.fromSurah, l.fromAyah, l.toSurah, l.toAyah);
+        if (l.kind === 'DARS') d.dars += n;
+        else if (l.kind === 'MURAJAA_SUGHRA') d.sughra += n;
+        else if (l.kind === 'MURAJAA_KUBRA') d.kubra += n;
+      }
+      p = d;
     } else {
       const unit = pagesFor(track, e.level ?? st?.currentLevel ?? null, rule);
       const d = { ...ZERO_PAGES };

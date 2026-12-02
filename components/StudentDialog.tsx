@@ -151,7 +151,7 @@ export function StudentDialog({ open, student, defaultHalaqa, onClose }:
   const track = f.track;
   const trackOptions = useMemo(() => [
     { value: '', label: '— غير محدّد —' },
-    ...(['GOLDEN', 'SILVER', 'TALQEEN'] as const).map((t) => ({ value: t, label: TRACK_AR[t] })),
+    ...(['GOLDEN', 'SILVER', 'SPECIAL', 'TALQEEN'] as const).map((t) => ({ value: t, label: TRACK_AR[t] })),
   ], []);
 
   const levels = useMemo(
