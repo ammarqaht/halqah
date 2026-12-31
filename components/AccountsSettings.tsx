@@ -125,8 +125,8 @@ export function AccountsSettingsCard() {
 
         <p className="mb-4 flex items-start gap-2.5 rounded-lg bg-info-100 px-3.5 py-3 text-panel text-info-700">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          يدخل الطالب برقم دخوله (أربعة أرقام) وكلمة المرور رقم هويته. لا شيء يُحفَظ ولا
-          شيء يُنسى — ومَن نسي رقم دخوله يجده في ملف الحسابات.
+          يدخل الطالب برقم دخوله (أربعة أرقام) وكلمة المرور رقم هويته. ومن نسي رقم دخوله
+          تجده في ملف الحسابات.
         </p>
       </div>
 

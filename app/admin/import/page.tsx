@@ -226,16 +226,13 @@ export default function ImportPage() {
         action={
           <div className="flex items-center gap-2">
             {jobs.length > 0 && <Btn onClick={() => { setJobs([]); setOpenId(null); }}>مسح القائمة</Btn>}
-            <Btn onClick={() => router.push('/admin/settings')}>تصفير البيانات</Btn>
           </div>} />
 
       <div className="mx-auto max-w-column px-6 py-8 pb-16">
         <header className="rise mb-7">
           <h2 className="font-display text-d1 text-ink-900">ارفع ملفاتك</h2>
           <p className="mt-2 max-w-[46rem] text-base2 text-ink-600">
-            اسحب ملفًا واحدًا أو عدة ملفات معًا. النظام يقرأ كل ورقة في الملف ويتعرّف عليها بنفسه —
-            الطلاب والحلقات والاختبارات والخطط ومنهج الحفظ — وينشرها على شاشات الموقع كلّها.
-            ولن يُحفظ شيء قبل أن تراجع المعاينة وتضغط «اعتماد».
+            اسحب ملفًا أو أكثر، ويتعرّف النظام على كل ورقة بنفسه. لا يُحفظ شيء قبل أن تراجع المعاينة وتضغط «اعتماد».
           </p>
         </header>
 

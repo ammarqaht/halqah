@@ -150,9 +150,7 @@ export function SupervisorSettingsCard() {
         <div className="flex items-start gap-2.5 border-t border-ink-150 px-6 py-4">
           <ShieldCheck size={16} className="mt-0.5 shrink-0 text-brand-700" />
           <p className="text-panel text-ink-600">
-            النظام واحد لهم جميعًا: الطلاب والحلقات والنقاط والاختبارات والتقارير كلها في قاعدة
-            واحدة، فما يغيّره أحدكم يفتحه الآخر على تغييره. ولا فرق في الصلاحيات — ليس في النظام
-            دور ثانٍ يُمنح أو يُمنع.
+            كل المشرفين يرون البيانات نفسها ولهم الصلاحيات نفسها، وما يغيّره أحدهم يظهر للبقية.
           </p>
         </div>
       </Sheet>

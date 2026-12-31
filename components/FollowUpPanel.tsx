@@ -61,8 +61,6 @@ export function FollowUpPanel({ onClose }: { onClose: () => void }) {
               onClick={() => set('list', 'late')}>متأخرون في مستواهم</PanelItem>
             <PanelItem active={list === 'unexamined'} tone="risk" count={counts.overdue}
               onClick={() => set('list', 'unexamined')}>لم يُختبروا مؤخرًا</PanelItem>
-            <PanelItem active={list === 'top'} count={counts.top}
-              onClick={() => set('list', 'top')}>المتفوقون</PanelItem>
           </PanelGroup>
 
           {/* ضغط الحلقة يفتح متابعتها الأسبوعية — حضورها وتسميعها. وقائمة

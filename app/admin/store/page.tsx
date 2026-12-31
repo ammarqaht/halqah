@@ -114,7 +114,7 @@ function StoreScreen() {
         <div className="mx-auto max-w-column px-6 py-8">
           <Sheet className="rise">
             <Empty icon={PackageOpen} title="المتجر فارغ"
-              body="أضف أول هدية باسمها وصورتها وقيمتها بالنقاط وكميتها. ما نفدت كميته يظهر للطالب «غير متوفّر»، وما أخفيته يبقى محفوظًا حتى تعيده."
+              body="أضف هدية باسمها وصورتها وقيمتها بالنقاط وكميتها."
               action={<Btn variant="primary" size="lg" icon={Plus} onClick={() => setEditing('new')}>إضافة هدية</Btn>} />
           </Sheet>
         </div>
@@ -282,7 +282,7 @@ function StoreScreen() {
           <Sheet className="rise" pad={false}>
             {orders.length === 0 ? (
               <Empty icon={Package} title="لا طلبات بعد"
-                body="حين يشتري طالب هدية — من بوابته أو بصرفها له من هنا — يظهر الطلب في هذا الجدول برقمه." />
+                body="طلبات الشراء تظهر هنا برقمها." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[50rem] border-collapse text-body">

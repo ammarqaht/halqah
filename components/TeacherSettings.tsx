@@ -104,8 +104,7 @@ export function TeacherSettingsCard() {
               أُنشئ <Num>{issued.length}</Num> حسابًا — اكتب هذه الأرقام الآن
             </p>
             <p className="mt-1 text-panel text-ink-600">
-              كلمة المرور لا تُحفظ مكشوفة في أي مكان، فإن أُغلقت الصفحة قبل كتابتها
-              فالحل إعادة تعيينها لا البحث عنها.
+              لن تظهر كلمات المرور مرة أخرى. إن أُغلقت الصفحة قبل كتابتها، أعد تعيينها.
             </p>
             <table className="mt-3 w-full border-collapse text-panel">
               <thead>
@@ -233,9 +232,7 @@ export function TeacherSettingsCard() {
         )}
 
         <p className="mt-4 text-panel leading-relaxed text-ink-500">
-          إيقاف معلم لا يمسّ بيانات حلقته ولا سجّلها السابق — يمنعه من الدخول
-          وحده. ولكل معلم حلقة واحدة لا أكثر، وهو قيدٌ في قاعدة البيانات نفسها لا
-          قاعدة في الشاشة.
+          إيقاف المعلم يمنعه من الدخول فقط، وتبقى بيانات حلقته كما هي. ولكل معلم حلقة واحدة.
         </p>
       </Sheet>
     </>

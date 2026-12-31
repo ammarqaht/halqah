@@ -193,7 +193,7 @@ function ExamsScreen() {
         <div className="mx-auto max-w-column px-6 py-8">
           <Sheet className="rise">
             <Empty icon={Inbox} title="لا اختبارات مسجَّلة بعد"
-              body="شاشة إدخال واحدة تُغني عن ملف الاختبارات: تختار الطالب، فتظهر حلقته ومساره ومستواه، وتُحسب الدرجة من العدّادات وتُقترح النقاط — وتصل كل الشاشات فور الحفظ."
+              body="اختر الطالب وسجّل درجته، وتُقترح النقاط تلقائيًا."
               action={<Link href="/admin/exams/new">
                 <Btn variant="primary" size="lg" icon={Plus}>تسجيل أول اختبار</Btn></Link>} />
           </Sheet>

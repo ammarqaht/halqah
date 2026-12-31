@@ -366,7 +366,7 @@ function PointsScreen() {
         {talqeenCount > 0 && (
           <p className="mt-4 text-panel text-ink-500">
             <Num className="font-medium text-ink-700">{talqeenCount}</Num> من طلاب التلقين خارج نظام النقاط والمتجر،
-            فلا يظهرون هنا ولا تُسجَّل لهم حركة — القرار الأول في القسم ١٣ من الوثيقة.
+            فلا يظهرون هنا.
           </p>
         )}
       </div>
@@ -390,7 +390,7 @@ function PointsScreen() {
         {correcting && (
           <div className="space-y-4">
             <p className="text-base2 text-ink-700">
-              الحركة الأصلية تبقى في السجلّ كما هي، وتُضاف حركة معاكسة تلغي أثرها — فيبقى السجلّ صادقًا.
+              الحركة الأصلية تبقى في السجلّ كما هي، وتُضاف حركة معاكسة تلغي أثرها.
             </p>
             <div className="rounded-lg border border-ink-150 bg-page/50 px-3.5 py-3 text-panel">
               <p className="text-ink-900">{nameOf(correcting.studentId)}</p>

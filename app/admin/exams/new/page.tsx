@@ -637,8 +637,7 @@ function RecordExam() {
             <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-info-200 bg-info-100 px-4 py-3">
               <AlertTriangle size={17} className="mt-0.5 shrink-0 text-info-700" />
               <p className="text-base2 text-info-700">
-                طالب تلقين: يُسجَّل اختباره ودرجته كاملةً، بلا مستوى ولا أجزاء ولا نقاط —
-                القرار الأول في القسم ١٣ من الوثيقة.
+                طالب تلقين: يُسجَّل اختباره ودرجته، بلا مستوى ولا أجزاء ولا نقاط.
               </p>
             </div>
           )}
@@ -661,7 +660,7 @@ function RecordExam() {
               </div>
               {type === 'MOCK' && (
                 <p className="mt-3 rounded-lg bg-info-100 px-3.5 py-2.5 text-panel text-info-700">
-                  الاختبار التجريبي بروفة قبل الجمعية، ولا نقاط عليه — القرار الثامن في القسم ١٣ من الوثيقة.
+                  الاختبار التجريبي بروفة قبل الجمعية، ولا نقاط عليه.
                 </p>
               )}
               {type === 'TAJWEED' && (
@@ -677,14 +676,14 @@ function RecordExam() {
             <Sheet className="rise mb-4">
               <SheetHead title={levelled ? 'المستوى والدرجة' : 'الدرجة'}
                 meta={type === 'TAJWEED'
-                  ? 'اختبار التجويد يُسجَّل بدرجة من ١٠ كما في ملفكم — بلا مستوى ولا أجزاء'
+                  ? 'اختبار التجويد درجته من ١٠، بلا مستوى ولا أجزاء'
                   : type === 'ASSOCIATION'
                   ? 'اختبار الجمعية يُجرى عندهم وتُسجَّل درجته النهائية هنا — بلا أسئلة ولا عدّادات'
                   : 'الأسئلة تُجمَع في الإجماليّين، والإجماليّان يحسبان الدرجة — وكلها قابلة للتعديل'} />
 
               {levelled && <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="المستوى · مطلوب"
-                  hint={`من قاعدة البيانات — بين ${LEVEL_MIN} و${LEVEL_MAX}`}>
+                  hint={`بين ${LEVEL_MIN} و${LEVEL_MAX}`}>
                   <input className={cx(INPUT, !levelValid && level !== '' && 'border-risk-500')}
                     inputMode="numeric" value={level}
                     onChange={(e) => setLevel(clampDigits(e.target.value, LEVEL_MAX))} />
@@ -868,12 +867,12 @@ function RecordExam() {
 
             <Sheet className="rise mb-4">
               <SheetHead title="نقاط التحفيز"
-                meta="تُقترح من جدول القسم الثامن حسب نوع الاختبار ومسار الطالب" />
+                meta="تُقترح حسب نوع الاختبار ومسار الطالب" />
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="النقاط"
                   hint={suggestedPoints === null
-                    ? 'اختبار التجويد يأخذ رقمًا حرًّا كما في ملفكم'
+                    ? 'اختبار التجويد يأخذ رقمًا حرًّا'
                     : passed !== true ? 'لا نقاط دون اجتياز' : undefined}>
                   <input className={INPUT} inputMode="numeric"
                     value={pointsOverride ?? String(suggestedPoints ?? '')}

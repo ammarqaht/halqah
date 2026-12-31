@@ -22,7 +22,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  Users, Award, Hourglass, CalendarClock, Search, Inbox, Printer, FileText,
+  Users, Award, Hourglass, CalendarClock, Search, Inbox, FileText,
 } from 'lucide-react';
 import { TopBar } from '@/components/TopBar';
 import { Sheet, SheetHead } from '@/components/Sheet';
@@ -43,7 +43,9 @@ import { cx } from '@/lib/cx';
 import { Register } from '@/components/Register';
 import { StudentWeek } from '@/components/StudentWeek';
 
-const LIST_META: Record<ListKey, { title: string; hint: React.ReactNode }> = {
+/* «المتفوقون» لا يُعرض هنا: هو لوحة الشرف نفسها، ومكانها «النقاط» و«التقارير». */
+type ShownList = Exclude<ListKey, 'top'>;
+const LIST_META: Record<ShownList, { title: string; hint: React.ReactNode }> = {
   ready: {
     title: 'الجاهزون لاختبار الجمعية',
     hint: 'أتمّ الجزء واجتاز الوسام الماسي عليه، ولم تختبره الجمعية على هذا الجزء بعد',
@@ -56,7 +58,6 @@ const LIST_META: Record<ListKey, { title: string; hint: React.ReactNode }> = {
     title: 'لم يُختبروا مؤخرًا',
     hint: <>لا اختبار مسجَّل له منذ أكثر من <Num>{UNEXAMINED_AFTER_DAYS}</Num> يومًا — أو لم يُختبر قط</>,
   },
-  top: { title: 'المتفوقون', hint: 'أعلى عشرة أرصدة نقاط — وهم أنفسهم لوحة الشرف' },
 };
 
 /** «آخر اختبار جمعية» — date on the first line, juz and result under it. */
@@ -137,7 +138,7 @@ function FollowUpScreen() {
 
   const halaqaFilter = sp.get('halaqa');
   const listParam = sp.get('list');
-  const list: ListKey | null = listParam && listParam in LIST_META ? (listParam as ListKey) : null;
+  const list: ShownList | null = listParam && listParam in LIST_META ? (listParam as ShownList) : null;
 
   /* A panel click means «show me that list» — it always lands on the sheet. */
 
@@ -203,7 +204,7 @@ function FollowUpScreen() {
         <div className="mx-auto max-w-column px-6 py-8">
           <Sheet className="rise">
             <Empty icon={Inbox} title="لا طلاب بعد"
-              body="شاشة المتابعة تعدّ لك أربعة كشوف جاهزة — الجاهزين للجمعية، والمتأخرين في مستواهم، ومن لم يُختبروا مؤخرًا، والمتفوقين — وتفتح لك حضور كل حلقة وتسميعها أسبوعًا أسبوعًا. ابدأ برفع ملفاتك من الصفحة الرئيسية."
+              body="الكشوف (الجاهزون للجمعية، المتأخرون، من لم يُختبروا) تظهر بعد رفع ملفاتك من الصفحة الرئيسية."
               action={<Link href="/admin">
                 <Btn variant="primary" size="lg">الصفحة الرئيسية</Btn></Link>} />
           </Sheet>
@@ -255,11 +256,6 @@ function FollowUpScreen() {
                   <span className="font-medium text-ink-900">{LIST_META[list].title}</span>
                   <span className="block text-micro text-ink-500">{LIST_META[list].hint}</span>
                 </p>
-                {list === 'top' && (
-                  <Link href={`/print/honour${halaqaFilter ? `?halaqa=${halaqaFilter}` : ''}`}>
-                    <Btn size="sm" icon={Printer}>لوحة الشرف للطباعة</Btn>
-                  </Link>
-                )}
               </div>
             )}
 
@@ -278,9 +274,8 @@ function FollowUpScreen() {
                 <Empty icon={Users}
                   title="الكشف فارغ"
                   body={list === 'ready' ? 'لا طالب استوفى الشرطين الآن — يظهر هنا فور اجتيازه الوسام الماسي على جزء أتمّه.'
-                    : list === 'late' ? 'لا أحد أمضى على ورقته أكثر من المدة. هذا هو المطلوب.'
-                    : list === 'unexamined' ? 'كل الطلاب اختُبروا خلال المدة.'
-                    : 'لا أرصدة نقاط بعد.'} />
+                    : list === 'late' ? 'لا أحد أمضى على ورقته أكثر من المدة.'
+                    : 'كل الطلاب اختُبروا خلال المدة.'} />
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[64rem] border-collapse text-body">
@@ -295,21 +290,17 @@ function FollowUpScreen() {
                           'الصف', 'المستوى',
                           'تاريخ الإصدار', 'الأيام',
                           ...(list === 'ready' ? ['الجزء الجاهز'] : []),
-                          ...(list === 'top' ? ['الرصيد'] : []),
                           'آخر اختبار جمعية', 'آخر اختبار داخلي'].map((h) => (
                           <th key={h} className="px-3 py-3 text-start font-medium">{h}</th>))}
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((r, i) => (
+                      {rows.map((r) => (
                         <tr key={r.student.id}
                           onClick={() => router.push(`/admin/students?student=${r.student.id}`)}
                           title="افتح ملفه في الطلاب والحلقات"
                           className="cursor-pointer border-b border-ink-150 transition-colors last:border-0 hover:bg-brand-50">
                           <td className="px-3 py-3 text-ink-900">
-                            {list === 'top' && (
-                              <Num className="me-2 inline-block w-5 text-center text-panel font-medium text-ink-500">{i + 1}</Num>
-                            )}
                             {r.student.fullName}
                           </td>
                           {!oneHalaqa && (
@@ -349,11 +340,6 @@ function FollowUpScreen() {
                           {list === 'ready' && (
                             <td className="whitespace-nowrap px-3 py-3">
                               <Chip tone="ok">جزء <Num>{r.ready.ajza}</Num></Chip>
-                            </td>
-                          )}
-                          {list === 'top' && (
-                            <td className="whitespace-nowrap px-3 py-3">
-                              <Num className="font-medium text-brand-800">{r.balance}</Num>
                             </td>
                           )}
                           <td className="px-3 py-3"><AssocCell exam={r.lastAssociation} /></td>

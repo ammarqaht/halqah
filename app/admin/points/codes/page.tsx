@@ -99,7 +99,7 @@ function CodesScreen() {
         {db.batches.length === 0 ? (
           <Sheet className="rise">
             <Empty icon={Inbox} title="لم تُصدر دفعة بعد"
-              body="حدّد قيمة الكود وعدد البطاقات والغرض، فيولّد النظام أرقامًا عشوائية غير متسلسلة، ويخرج لك ملفًا جاهزًا للطباعة والقصّ."
+              body="حدّد القيمة والعدد والغرض، ويخرج لك ملف بطاقات جاهز للطباعة."
               action={<Btn variant="primary" size="lg" icon={Plus} onClick={() => setIssuing(true)}>إصدار دفعة</Btn>} />
           </Sheet>
         ) : open ? (
@@ -272,7 +272,7 @@ function CodesScreen() {
 
             <p className="mt-4 text-panel text-ink-500">
               كل بطاقة تعمل مرة واحدة فقط. إلغاء دفعة يوقف بطاقاتها غير المستعملة فورًا،
-              ولا يمسّ نقاطًا شُحنت من قبل — الطالب لم يخطئ.
+              ولا يمسّ نقاطًا شُحنت من قبل.
             </p>
           </>
         )}

@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Database, Trash2, AlertTriangle, FlaskConical, Loader2, CheckCircle2, WifiOff, Printer } from 'lucide-react';
+import { Trash2, AlertTriangle, FlaskConical, Loader2, CheckCircle2, WifiOff, Printer } from 'lucide-react';
 import { TopBar } from '@/components/TopBar';
 import { Sheet, SheetHead } from '@/components/Sheet';
 import { Btn, Modal, Field, INPUT } from '@/components/ui';
@@ -131,7 +131,7 @@ function SettingsScreen() {
             <div className="flex items-start gap-3 rounded-xl border border-warn-200 bg-warn-100/50 p-4">
               <WifiOff size={17} className="mt-0.5 shrink-0 text-warn-700" />
               <p className="text-panel text-ink-700">
-                لم نصل إلى قاعدة البيانات. البيانات المعروضة في النظام محفوظة في متصفّحك وحده حاليًا.
+                تعذّر الاتصال بقاعدة البيانات. أعد تحميل الصفحة بعد قليل.
               </p>
             </div>
           ) : (
@@ -151,17 +151,11 @@ function SettingsScreen() {
               ))}
             </div>
           )}
-          <p className="mt-4 flex items-start gap-2 text-panel text-ink-500">
-            <Database size={15} className="mt-0.5 shrink-0" />
-            في متصفّحك الآن: <Num className="font-medium text-ink-700">{local.students}</Num> طالبًا
-            و<Num className="font-medium text-ink-700">{local.halaqat}</Num> حلقات.
-            نقل البيانات إلى القاعدة هو الخطوة القادمة في خطة البناء.
-          </p>
         </Sheet>
 
         <Sheet className="rise border-warn-200">
-          <SheetHead title="أدوات التجربة"
-            meta="مرحلة التجريب — تختفي هذه الأدوات قبل التسليم" />
+          <SheetHead title="منطقة الخطر"
+            meta="مسح شامل لا تراجع عنه — محمي برمز سرّي" />
 
           {done && (
             <div className="fade mb-4 flex items-center gap-3 rounded-xl border border-ok-200 bg-ok-100 p-4">

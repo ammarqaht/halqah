@@ -152,11 +152,10 @@ export function PanelContext({ onClose }: { onClose: () => void }) {
         )}
 
         <PanelGroup label="اختصارات">
-          <PanelItem onClick={() => router.push('/admin/students')}>الطلاب والحلقات</PanelItem>
           <PanelItem onClick={() => router.push('/admin/points')}>شحن نقاط</PanelItem>
           <PanelItem onClick={() => router.push('/admin/points/codes')}>إصدار أكواد</PanelItem>
           <PanelItem onClick={() => router.push('/admin/plans')}>طباعة خطة لطالب</PanelItem>
-          <PanelItem onClick={() => router.push('/admin/exams')}>تسجيل اختبار</PanelItem>
+          <PanelItem onClick={() => router.push('/admin/exams/new')}>تسجيل اختبار</PanelItem>
           {/* «أبي زرّ رسالة للمعلمين والطلاب تكون ضمن الاختصارات» (client,
               18 Sep 2026) — it is a destination like the five above it, not an
               action on the screen the bar belongs to. */}
@@ -169,9 +168,9 @@ export function PanelContext({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <PanelShell title="اللوحة" meta="تتبدّل بحسب القسم" onClose={onClose}>
+    <PanelShell title="اللوحة" onClose={onClose}>
       <p className="px-1.5 py-2 text-panel leading-relaxed text-ink-500">
-        هذه اللوحة تتشكّل حسب الشاشة المفتوحة. تُبنى مع شاشتها في خطة البناء.
+        لا أدوات إضافية لهذه الشاشة.
       </p>
     </PanelShell>
   );
