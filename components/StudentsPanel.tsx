@@ -60,7 +60,7 @@ export function StudentsPanel({ onClose }: { onClose: () => void }) {
         onClose={onClose}>
 
         <PanelGroup label="الحلقات">
-        <PanelItem onClick={() => router.push('/admin/students/accounts')}>حسابات الطلاب</PanelItem>
+        <PanelItem onClick={() => router.push('/admin/settings?s=accounts')}>حسابات الطلاب</PanelItem>
         <PanelItem tour="join-requests-nav" active={sp.get('list') === 'requests'} tone={joinCount ? 'warn' : undefined}
           count={joinCount || undefined}
           onClick={() => router.push('/admin/students?list=requests')}>طلبات التسجيل</PanelItem>

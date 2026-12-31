@@ -1,11 +1,11 @@
 'use client';
 /* الرئيسية — نظرة عامة  (SPEC.md §6.1 · إد-٢)
    Every figure is computed from what the supervisor imported. Nothing seeded. */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
-  Users, CircleDot, UploadCloud, AlertTriangle, FileText, ClipboardCheck, Ticket,
-  ArrowLeft, Inbox, Printer,
+  Users, CircleDot, UploadCloud, UserX, IdCard, ClipboardCheck, Inbox, Printer,
 } from 'lucide-react';
 import { TopBar } from '@/components/TopBar';
 import { Sheet, SheetHead } from '@/components/Sheet';
@@ -16,20 +16,22 @@ import { usePanel } from '@/components/PanelState';
 import { useDB } from '@/lib/store';
 import { isoDate } from '@/lib/dates';
 import { derive } from '@/lib/derive';
-import { cx } from '@/lib/cx';
 import { TodayProgress } from '@/components/TodayProgress';
 import { AssignmentRequestsAlert } from '@/components/AssignmentRequestsAlert';
 import { JoinRequestsAlert } from '@/components/JoinRequests';
 import { TeacherInboxAlert } from '@/components/TeacherInboxAlert';
 import { useMyName, greeting, shortGreetingName } from '@/lib/useMe';
 
-const TRACK_TONE: Record<string, string> = {
-  'ذهبي': 'bg-warn-500', 'فضي': 'bg-sage-500', 'تلقين': 'bg-info-500',
+/* لونٌ ثابت لكل مسار — لا بالترتيب، فيبقى الذهبي ذهبيًّا وإن غاب مسار أو أُضيف
+   «خاص». */
+const TRACK_COLOR: Record<string, string> = {
+  'ذهبي': 'bg-warn-500', 'فضي': 'bg-sage-500', 'خاص': 'bg-brand-700', 'تلقين': 'bg-info-500',
 };
 
 export default function OverviewPage() {
   const { panelOpen, setPanelOpen } = usePanel();
   const db = useDB();
+  const router = useRouter();
   const d = derive(db);
   const myName = useMyName();
 
@@ -67,24 +69,29 @@ export default function OverviewPage() {
 
       <div className="mx-auto max-w-column px-6 py-8 pb-16">
         <header className="rise mb-9">
-          <p className="text-micro uppercase tracking-[.14em] text-ink-500">الفصل الأول ١٤٤٨ هـ</p>
-          <h2 className="mt-2 font-display text-d1 text-ink-900">
+          <h2 className="font-display text-d1 text-ink-900">
             {greeting()}{myName ? `، ${shortGreetingName(myName)}` : ''}
           </h2>
         </header>
 
-        <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {/* العدد الحقيقي — من في الحلقات. والمنقطعون في خانتهم لا سطرًا
-              تحت الرقم يُقرأ نقصًا فيه. */}
+        <div data-tour="dash-kpis" className={`mb-4 grid grid-cols-2 gap-4 ${d.flagged > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+          {/* كل رقم يفتح قائمته: الطلاب، والحلقات، ومن بلا حلقة. والمنقطعون في
+              سطر الطلاب لا في خانة. وبطاقة «تحتاج مراجعة» لا تظهر إلا إن وُجد ما
+              يُراجع — صفرٌ دائم يُعلّم المشرف ألا يقرأها. */}
           <KPI label="الطلاب" value={d.students} unit="طالبًا" icon={Users} accent
+            onClick={() => router.push('/admin/students')}
             sub={d.inactiveStudents > 0
               ? `وَ${d.inactiveStudents} منقطع خارج الحلقات` : 'في الحلقات'} />
           <KPI label="الحلقات" value={d.halaqat} unit="حلقات" icon={CircleDot} delay={60}
+            onClick={() => router.push('/admin/students')}
             sub={d.byHalaqa[0] ? `أكبرها: ${d.byHalaqa[0].teacher}` : undefined} />
-          <KPI label="بلا حلقة" value={d.orphans} unit="طالبًا" icon={AlertTriangle} delay={120}
+          <KPI label="بلا حلقة" value={d.orphans} unit="طالبًا" icon={UserX} delay={120}
+            onClick={() => router.push('/admin/students?halaqa=none')}
             sub={d.orphans ? 'يحتاجون إسنادًا' : 'الجميع مُسنَدون'} />
-          <KPI label="تحتاج مراجعة" value={d.flagged} unit="سجلًا" icon={AlertTriangle} delay={180}
-            sub="أرقام هوية قصيرة أو مكرّرة" />
+          {d.flagged > 0 && (
+            <KPI label="تحتاج مراجعة" value={d.flagged} unit="سجلًا" icon={IdCard} delay={180}
+              sub="أرقام هوية قصيرة أو مكرّرة" />
+          )}
         </div>
 
         {/* طلبات المعلمين على المقرّرات — تظهر قبل كل شيء حين تكون، وتغيب
@@ -136,35 +143,18 @@ export default function OverviewPage() {
             what is happening NOW. The term's figures are a report — they moved
             to «تقدّم الحلقات — للفترة» — and this is the day itself, counted
             from what the teachers have registered. */}
-        <TodayProgress />
+        <div data-tour="dash-today"><TodayProgress /></div>
 
-        <div className="mb-4 grid gap-4 md:grid-cols-3">
+        <div data-tour="dash-splits" className="mb-4 grid gap-4 md:grid-cols-3">
           {[
-            { t: 'المسارات', d: d.tracks, c: ['bg-sage-500', 'bg-info-500', 'bg-warn-500'] },
+            { t: 'المسارات', d: d.tracks, c: Object.keys(d.tracks).map((k) => TRACK_COLOR[k] ?? 'bg-ink-300') },
             { t: 'المراحل', d: d.stages, c: ['bg-brand-700', 'bg-brand-400', 'bg-sage-500', 'bg-ink-300'] },
             { t: 'الجنسية', d: d.nationalities, c: ['bg-brand-700', 'bg-ink-300'] },
-          ].filter((b) => Object.keys(b.d).length).map((b, i) => (
+          ].filter((b) => Object.keys(b.d).length).map((b) => (
             <Sheet key={b.t} className="rise">
               <h3 className="mb-4 text-xs2 font-medium text-ink-600">{b.t}</h3>
               <Split data={b.d} colors={b.c} />
             </Sheet>
-          ))}
-        </div>
-
-        <div className="rise grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[
-            { icon: FileText, label: 'طباعة خطة لطالب', href: '/admin/plans' },
-            { icon: ClipboardCheck, label: 'تسجيل اختبار', href: '/admin/exams' },
-            { icon: Printer, label: 'التقارير', href: '/admin/reports' },
-            { icon: Ticket, label: 'إصدار أكواد نقاط', href: '/admin/points' },
-          ].map((s) => (
-            <Link key={s.label} href={s.href}
-              className="group flex items-center gap-3 rounded-xl border border-ink-150 bg-paper p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft">
-              <span className="rounded-lg bg-ink-100 p-2 text-ink-600 transition-colors group-hover:bg-brand-100 group-hover:text-brand-800">
-                <s.icon size={17} strokeWidth={1.9} />
-              </span>
-              <span className="text-body font-medium text-ink-800">{s.label}</span>
-            </Link>
           ))}
         </div>
       </div>
