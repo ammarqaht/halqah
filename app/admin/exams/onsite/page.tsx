@@ -60,6 +60,8 @@ function OnsiteScreen() {
   const [bDate, setBDate] = useState(isoDate(new Date()));
   const [bBadge, setBBadge] = useState<BookingBadge>('BADGE_GOLDEN');
   const [bNote, setBNote] = useState('');
+  /** المستوى المحجوز له — يبدأ من مستوى الطالب المحفوظ ويمكن تغييره. */
+  const [bLevel, setBLevel] = useState('');
   const [toast, setToast] = useState<string | null>(null);
 
   const sp = useSearchParams();
@@ -125,27 +127,27 @@ function OnsiteScreen() {
   const todays = all.filter((b) => b.scheduledOn === today && b.status === 'BOOKED');
 
   const openNew = () => {
-    setBStudent(''); setBDate(today); setBBadge('BADGE_GOLDEN'); setBNote('');
+    setBStudent(''); setBLevel(''); setBDate(today); setBBadge('BADGE_GOLDEN'); setBNote('');
     setForm({ editing: null });
   };
   const openEdit = (b: ExamBooking) => {
-    setBStudent(b.studentId); setBDate(b.scheduledOn); setBBadge(b.badge); setBNote(b.note);
+    setBStudent(b.studentId); setBLevel(b.level != null ? String(b.level) : ''); setBDate(b.scheduledOn); setBBadge(b.badge); setBNote(b.note);
     setForm({ editing: b });
   };
 
   const submit = () => {
     const s = db.students.find((x) => x.id === bStudent);
     if (!s || !form) return;
+    const lvlN = Math.trunc(Number(bLevel));
+    const lvl = lvlN >= 1 ? lvlN : null;
     if (form.editing) {
       store.editBooking(form.editing.id, {
         studentId: s.id, scheduledOn: bDate, badge: bBadge, note: bNote,
-        /* The level follows the student: a booking moved onto another boy must
-           not carry the first one's level with it. */
-        level: s.id === form.editing.studentId ? form.editing.level : s.currentLevel,
+        level: lvl,
       });
       setToast('عُدّل الحجز.');
     } else {
-      store.book({ studentId: s.id, scheduledOn: bDate, level: s.currentLevel,
+      store.book({ studentId: s.id, scheduledOn: bDate, level: lvl,
         badge: bBadge, note: bNote });
       setToast('حُجز الاختبار وظهر في القائمة.');
     }
@@ -305,7 +307,11 @@ function OnsiteScreen() {
               hint={talqeenCount > 0
                 ? `${talqeenCount} من طلاب التلقين خارج القائمة — لا وسام لهم`
                 : 'ابحث بالاسم'}>
-              <Combobox value={bStudent} onChange={setBStudent}
+              <Combobox value={bStudent} onChange={(id) => {
+                  setBStudent(id);
+                  const st = db.students.find((x) => x.id === id);
+                  setBLevel(st?.currentLevel != null ? String(st.currentLevel) : '');
+                }}
                 options={eligible.map((s) => ({
                   value: s.id, label: s.fullName,
                   hint: s.currentLevel != null ? `المستوى ${s.currentLevel}` : 'بلا مستوى',
@@ -316,6 +322,16 @@ function OnsiteScreen() {
               <DateField value={bDate} onChange={setBDate} label="تاريخ الاختبار" chrome="field" />
             </Field>
           </div>
+
+          <Field label="المستوى"
+            hint={(() => {
+              const cur = db.students.find((x) => x.id === bStudent)?.currentLevel;
+              return cur != null ? `مستواه المسجّل ${cur} — غيّره إن أردت الحجز في مستوى آخر` : 'اكتب مستوى الاختبار';
+            })()}>
+            <input inputMode="numeric" value={bLevel} aria-label="مستوى الاختبار"
+              onChange={(e) => setBLevel(e.target.value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '').slice(0, 3))}
+              placeholder="مثال: 59" className={cx(INPUT_BARE, 'h-11 w-full')} />
+          </Field>
 
           <div>
             <span className="mb-1.5 block text-xs2 font-medium text-ink-600">الوسام</span>

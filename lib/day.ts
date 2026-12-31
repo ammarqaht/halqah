@@ -276,7 +276,7 @@ export async function cardsFor(args: {
           track, status: entry.status, thobe: entry.thobe,
           lines: (entry.lines ?? []).map((l) => ({
             kind: l.kind as PlanKind, recited: l.recited, errors: l.errors })),
-          items: daily.items, golden: daily.golden,
+          items: daily.items, golden: daily.golden, special: daily.special,
         }).total
       : 0;
 
@@ -365,8 +365,10 @@ export async function saveCard(args: {
   by: { id: string; name: string; role: 'TEACHER' | 'SUPERVISOR' };
   items: DailyPointItems;
   golden: DailyPointItems;
+  special: DailyPointItems;
 }): Promise<SaveResult> {
   const { halaqaId, card, by, items, golden } = args;
+  const specialTable = args.special;
 
   return db.$transaction(async (tx) => {
     const st = await tx.student.findFirstOrThrow({
@@ -566,7 +568,7 @@ export async function saveCard(args: {
 
     /* ── the points ──────────────────────────────────────────────────────── */
     const award = dailyAward({
-      track, status: card.status, thobe: row.thobe, lines, items, golden });
+      track, status: card.status, thobe: row.thobe, lines, items, golden, special: specialTable });
 
     const paidRows = await tx.pointTxn.findMany({
       where: { refType: 'day', refId: entryId }, select: { delta: true } });

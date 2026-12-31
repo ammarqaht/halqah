@@ -205,7 +205,7 @@ async function saveOne(who: Who, body: Record<string, never> | Record<string, un
 
   try {
     const r = await saveCard({
-      halaqaId: who.halaqaId, card, by: who, items: daily.items, golden: daily.golden });
+      halaqaId: who.halaqaId, card, by: who, items: daily.items, golden: daily.golden, special: daily.special });
     return { ok: true as const, studentId, ...r };
   } catch (e) {
     return { ...no('تعذّر الحفظ. أعد المحاولة.', 500),

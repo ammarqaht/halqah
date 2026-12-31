@@ -43,7 +43,7 @@ import { cx } from '@/lib/cx';
 import { SpecialRange, EMPTY_RANGE, type RangeDraft } from '@/components/teacher/SpecialRange';
 
 /** The halaqa's point table, as the day and period routes hand it down. */
-export type DailyTable = { items: DailyPointItems; golden: DailyPointItems };
+export type DailyTable = { items: DailyPointItems; golden: DailyPointItems; special: DailyPointItems };
 
 export type CardLine = {
   kind: 'DARS' | 'MURAJAA_SUGHRA' | 'MURAJAA_KUBRA';
@@ -197,7 +197,7 @@ export function StudentCard({
           recited: draft.lines[l.kind]?.recited ?? false,
           errors: draft.lines[l.kind]?.errors ?? 0,
         })),
-        items: daily.items, golden: daily.golden,
+        items: daily.items, golden: daily.golden, special: daily.special,
       }).total
     : 0), [daily, earns, card.track, card.lines, draft.status, draft.thobe, draft.lines]);
 

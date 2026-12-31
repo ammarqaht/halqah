@@ -40,6 +40,7 @@ const ITEMS: (keyof DailyPointItems)[] =
 const TRACKS = [
   { key: 'items' as const, label: 'الفضي' },
   { key: 'golden' as const, label: 'الذهبي' },
+  { key: 'special' as const, label: 'الخاص' },
 ];
 
 export function DailySettingsCard() {
@@ -71,9 +72,10 @@ export function DailySettingsCard() {
   const totals = useMemo(() => ({
     items: ITEMS.reduce((n, k) => n + draft.items[k], 0),
     golden: ITEMS.reduce((n, k) => n + draft.golden[k], 0),
+    special: ITEMS.reduce((n, k) => n + draft.special[k], 0),
   }), [draft]);
 
-  const set = (track: 'items' | 'golden', k: keyof DailyPointItems, v: string) =>
+  const set = (track: 'items' | 'golden' | 'special', k: keyof DailyPointItems, v: string) =>
     setDraft((p) => ({
       ...p,
       [track]: { ...p[track], [k]: Math.max(0, Number(v.replace(/\D/g, '')) || 0) },
@@ -107,7 +109,7 @@ export function DailySettingsCard() {
 
       {/* ── البنود، عمودًا لكل مسار ───────────────────────────────────────── */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[26rem] border-collapse text-body">
+        <table className="w-full min-w-[32rem] border-collapse text-body">
           <thead>
             <tr className="border-b border-ink-200 bg-page/50 text-cap text-ink-500">
               <th className="px-3 py-2.5 text-start font-medium">البند</th>

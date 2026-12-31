@@ -136,6 +136,7 @@ function ProgressSheet() {
                   <th className={`${PCELL} text-start`}>الحلقة</th>
                   <th className={PCELL}>ذهبي</th>
                   <th className={PCELL}>فضي</th>
+                  <th className={PCELL}>خاص</th>
                   <th className={PCELL}>تلقين</th>
                 </tr>
               </thead>

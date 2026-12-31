@@ -13,7 +13,7 @@ export type RangeDraft = { fromSurah: string; fromAyah: string; toSurah: string;
 export const EMPTY_RANGE: RangeDraft = { fromSurah: '', fromAyah: '', toSurah: '', toAyah: '' };
 
 const SURAH_OPTS = SURAHS.map((s) => ({ value: s.name, label: s.name, hint: String(s.n) }));
-const SEL = 'h-10 w-full rounded-lg border border-ink-200 bg-paper px-2 text-sm2 text-ink-900 focus:border-brand-700 focus:outline-none';
+const SEL = 'h-10 rounded-lg border border-ink-200 bg-paper px-2 text-sm2 text-ink-900 focus:border-brand-700 focus:outline-none';
 
 function Ayah({ surah, value, onChange, label }: {
   surah: string; value: string; onChange: (v: string) => void; label: string;
@@ -21,7 +21,7 @@ function Ayah({ surah, value, onChange, label }: {
   const n = findSurah(surah)?.ayahs ?? 0;
   return (
     <select aria-label={label} value={value} disabled={!n} onChange={(e) => onChange(e.target.value)}
-      className={cx(SEL, 'w-[4.5rem] shrink-0 disabled:opacity-50')}>
+      className={cx(SEL, 'w-[4.75rem] min-w-[4.75rem] max-w-[4.75rem] shrink-0 disabled:opacity-50')}>
       <option value="">آية</option>
       {Array.from({ length: n }, (_, i) => <option key={i} value={String(i + 1)}>{i + 1}</option>)}
     </select>

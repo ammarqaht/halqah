@@ -362,6 +362,8 @@ export function dailyAward(args: {
   items?: DailyPointItems;
   /** المسار الذهبي — its own five figures, no longer a factor over the silver. */
   golden?: DailyPointItems;
+  /** المسار الخاص — جدوله الخاص؛ وإن لم يُضبط فجدول الفضي. */
+  special?: DailyPointItems;
 }): DailyAward {
   const { track, status, thobe, lines } = args;
 
@@ -371,9 +373,10 @@ export function dailyAward(args: {
   /* One table per track, and the track chooses which one is read. Nothing is
      multiplied at pay time any more: what the supervisor sees in the ذهبي column
      is what a golden boy is paid, digit for digit. */
+  const silver = args.items ?? DEFAULT_DAILY_POINTS;
   const table = track === 'GOLDEN'
     ? (args.golden ?? DEFAULT_GOLDEN_POINTS)
-    : (args.items ?? DEFAULT_DAILY_POINTS);
+    : track === 'SPECIAL' ? (args.special ?? silver) : silver;
 
   const out: DailyAward['items'] = [
     { code: 'ATTENDANCE', label: DAILY_ITEM_AR.ATTENDANCE, points: table.ATTENDANCE },

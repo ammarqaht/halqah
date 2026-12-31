@@ -90,11 +90,14 @@ export type DailyPointsSettings = {
       Stored as a table since 18 Sep 2026; `readDaily` migrates the older
       `{ lines, attendance }` multiplier into one. */
   golden: DailyPointItems;
+  /** المسار الخاص — جدول مستقل، يبدأ بقيم الفضي. */
+  special: DailyPointItems;
 };
 
 export const DEFAULT_DAILY: DailyPointsSettings = {
   items: { ...DEFAULT_DAILY_POINTS },
   golden: { ...DEFAULT_GOLDEN_POINTS },
+  special: { ...DEFAULT_DAILY_POINTS },
 };
 
 /** A stored value read back, with every missing field filled from the defaults
@@ -102,7 +105,7 @@ export const DEFAULT_DAILY: DailyPointsSettings = {
     make attendance cost a student points, which no screen offers and no rule
     describes — so it is refused here rather than trusted. */
 export function readDaily(raw: unknown): DailyPointsSettings {
-  const v = (raw ?? {}) as { items?: unknown; golden?: unknown };
+  const v = (raw ?? {}) as { items?: unknown; golden?: unknown; special?: unknown };
   const n = (x: unknown, fallback: number) => {
     const i = Math.trunc(Number(x));
     return Number.isFinite(i) && i >= 0 ? i : fallback;
@@ -132,7 +135,10 @@ export function readDaily(raw: unknown): DailyPointsSettings {
       }
     : table(v.golden, DEFAULT_DAILY.golden);
 
-  return { items, golden };
+  /* لا قيمة محفوظة للخاص ⇒ يُدفع كالفضي تمامًا كما كان قبل هذا البند. */
+  const special = table(v.special, items);
+
+  return { items, golden, special };
 }
 
 export const isDefaultDaily = (d: DailyPointsSettings) =>
@@ -199,6 +205,10 @@ export function dailyFromWeeklySheet(raw: unknown): DailyPointsSettings | null {
     golden: {
       ATTENDANCE: n(g.attendance), THOBE: n(g.thobe),
       DARS: n(g.dars), MURAJAA_SUGHRA: n(g.ms), MURAJAA_KUBRA: n(g.mk),
+    },
+    special: {
+      ATTENDANCE: n(s.attendance), THOBE: n(s.thobe),
+      DARS: n(s.dars), MURAJAA_SUGHRA: n(s.ms), MURAJAA_KUBRA: n(s.mk),
     },
   };
 }
